@@ -14,7 +14,7 @@ button{border:0;border-radius:11px;padding:12px 14px;font:600 14px system-ui;cur
 </style></head><body><main>
 <header class="top"><div><h1>Saját karakterkönyvtár</h1><div class="sub">A karaktereid csak a bejelentkezett fiókodhoz tartoznak · legfeljebb 5</div></div><div style="text-align:right"><div class="count" id="count">0 / 5</div><button id="logout" class="secondary" style="margin-top:7px">Kijelentkezés</button></div></header>
 <nav><a href="/guest">← Meseíró</a><a href="/guest#page-library">Mentett mesék</a><a href="/guest">Hangprofil</a></nav>
-<section class="card auth" id="auth"><h2>Bejelentkezés szükséges</h2><p class="hint">A karakterkönyvtár a saját vendégfiókodhoz kötött.</p><div class="row"><div><label for="username">Felhasználónév</label><input id="username" autocomplete="username"></div><div><label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="actions"><button id="login">Bejelentkezés</button><button id="register" class="secondary">Regisztráció</button></div><div class="state" id="authState"></div></section>
+<section class="card auth" id="auth"><h2>Bejelentkezés szükséges</h2><p class="hint">A karakterkönyvtár a saját vendégfiókodhoz kötött.</p><div class="row"><div><label for="username">Felhasználónév</label><input id="username" autocomplete="username"></div><div><label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="actions"><button id="login">Bejelentkezés</button><button id="register" class="secondary">Regisztráció</button></div><div class="state" id="authState"></div><p class="hint">A fiók használata előtt olvasd el az <a href="/privacy" target="_blank" rel="noopener">Adatkezelési tájékoztatót</a>.</p></section>
 <div id="workspace" class="hidden"><div class="layout">
 <section class="card"><div class="head"><h2>Mentett karakterek</h2><span class="count" id="listCount">0 / 5</span></div><p class="hint">A meseíró oldalon kiválaszthatod, melyik szerepeljen az aktuális történetben.</p><div id="characterList" class="list"><div class="empty">Betöltés…</div></div></section>
 <section class="card"><h2 id="formTitle">Új karakter</h2><p class="hint">Adj meg stabil tulajdonságokat. Ezeket a generátor minden történetben figyelembe veszi.</p>
@@ -24,7 +24,7 @@ button{border:0;border-radius:11px;padding:12px 14px;font:600 14px system-ui;cur
 <label for="personality">Személyiség</label><textarea id="personality" maxlength="700" placeholder="Jellemző tulajdonságok, szokások, célok…"></textarea>
 <label for="appearance">Külső megjelenés</label><textarea id="appearance" maxlength="700" placeholder="Megjelenés, ruházat, ismertetőjegyek…"></textarea>
 <div class="formActions"><button id="save">Karakter mentése</button><button id="clear" class="secondary">Űrlap ürítése</button></div><div id="formState" class="state" aria-live="polite"></div>
-</section></div></div></main>
+</section></div></div><footer style="text-align:center;padding:18px 4px 24px;color:var(--muted);font-size:12px"><a href="/privacy" style="color:var(--accent)">Adatkezel&#233;si t&#225;j&#233;koztat&#243;</a></footer></main>
 <script>
 const $=id=>document.getElementById(id);let token=localStorage.getItem("story_guest_token")||"",characters=[],editingId=null;
 function headers(){return {"Content-Type":"application/json","Authorization":"Bearer "+token};}

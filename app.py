@@ -206,6 +206,10 @@ def guest_home():
 def guest_characters_page():
     return FileResponse(ROOT / "static" / "guest-characters.html")
 
+@app.get("/privacy")
+def privacy_page():
+    return FileResponse(ROOT / "static" / "privacy.html")
+
 def _local_admin_request(request: Request):
     if sharing.is_cloudflare_request(request) or not sharing.is_lan_request(request):
         raise HTTPException(403, "Admin controls are LAN-only")
