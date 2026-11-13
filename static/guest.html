@@ -22,7 +22,7 @@
 #guestSelectedCount{font-size:11px;color:var(--muted);font-weight:400}
 @media(max-width:520px){.characterPanelBody{padding-left:10px;padding-right:10px}.characterForm .row{display:grid;grid-template-columns:1fr 1fr}.characterPicker .grid{grid-template-columns:1fr 1fr}.characterForm textarea{min-height:66px}}
 .guestNav{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:10px 0 12px;margin:0 0 8px;position:sticky;top:0;z-index:10;background:rgba(16,19,28,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.guestNav a{flex:0 0 auto;text-decoration:none;color:#dce7f8;background:#202b40;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:12px;font-weight:650;white-space:nowrap}
+.guestNav .nav-label{flex:0 0 100%;font-size:10px;letter-spacing:.09em;color:var(--muted);padding:7px 3px 0}.guestNav a{flex:0 0 auto;text-decoration:none;color:#dce7f8;background:#202b40;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:12px;font-weight:650;white-space:nowrap}
 #guestVoice,#guestPlanner,#stories{scroll-margin-top:68px}
 @media(max-width:520px){.guestNav{margin:0 -10px 8px;padding:9px 10px 10px}.guestNav a{padding:9px 11px}}
 
@@ -33,15 +33,10 @@
 @media(min-width:1120px){
  main{margin-left:max(calc((100vw - 1080px)/2 + 215px),235px);margin-right:auto}
  .guestNav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:112px;width:190px;max-height:calc(100vh - 136px);overflow-y:auto;flex-direction:column;align-items:stretch;padding:0 6px 0 0;margin:0;border:0;background:transparent}
- .guestNav a{width:100%;white-space:normal;border-radius:10px}
+ .guestNav .nav-label{padding:13px 3px 3px}.guestNav a{width:100%;white-space:normal;border-radius:10px}
 }
 </style></head><body><main><header><h1>Storytime</h1><div class="sub">Vendégfiók · saját mesék · saját hangprofil</div></header>
-<nav class="guestNav" aria-label="Navigáció"><a href="#page-profile">Hangprofil</a><a href="#page-story">Meseírás</a><a href="/guest/characters">Karakterek</a><a href="#page-library">Mentett mesék</a></nav>
-<div id="disabled" hidden><strong>A külső megosztás jelenleg ki van kapcsolva.</strong><br>A szolgáltatás tulajdonosa most nem engedélyezi a vendég hozzáférést. Próbáld újra később.</div>
-<div id="guestApp">
-<section class="card" id="authCard"><h2>Vendégfiók</h2><p class="hint">A meséid és hangmintád a megosztó számítógépén, a saját fiókodhoz elkülönítve tárolódnak.</p><div class="row"><div><label for="username">Felhasználónév</label><input id="username" maxlength="32" autocomplete="username"></div><div><label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="row" style="margin-top:10px"><button id="login">Bejelentkezés</button><button id="register" class="secondary">Regisztráció</button></div><div class="muted" id="authStatus" aria-live="polite">Jelentkezz be vagy hozz létre fiókot. A jelszó legalább 10 karakter legyen.</div></section>
-<div id="workspace" class="hidden">
-<section class="card" id="guestVoice" data-page="profile"><div class="row" style="align-items:center"><h2 id="welcome" style="flex:2">Saját fiók</h2><button id="logout" class="secondary">Kijelentkezés</button></div><h2 style="margin-top:14px">Saját hangprofil</h2><p class="hint">Rögzíts 30–60 másodperces, tiszta hangmintát. A hangminta kizárólag a saját fiókodhoz tartozik.</p><div class="row"><button id="record">Felvétel indítása</button><button id="stop" class="secondary" disabled>Felvétel leállítása</button></div><audio id="preview" controls class="hidden"></audio><div class="muted" id="voiceStatus">Hangprofil ellenőrzése…</div></section>
+<nav class="guestNav" aria-label="Vendég navigáció"><span class="nav-label">MESE</span><a href="#page-story">Meseírás</a><span class="nav-label">SAJÁT TARTALMAK</span><a href="/guest/characters">Karakterek</a><a href="#page-library">Mentett mesék</a><span class="nav-label">FIÓK</span><a href="#page-profile">Hangprofil</a></nav>
 <section class="card" id="guestPlanner" data-page="story"><h2>Mese beállításai</h2><label for="theme">Téma / kiinduló ötlet</label><input id="theme" maxlength="180" value="Egy kedves erdei kaland"><div class="row"><div><label for="age">Korosztály</label><select id="age"><option value="2-3">2–3 év</option><option value="3-5" selected>3–5 év</option><option value="5-7">5–7 év</option><option value="8-10">8–10 év</option></select></div><div><label for="length">Mese hossza</label><select id="length"><option value="short">Rövid · 2–3 perc</option><option value="medium" selected>Közepes · 4–6 perc</option><option value="long">Hosszú · 7–9 perc</option></select></div></div>
 <div class="characterPanel" style="padding:12px"><div class="row" style="align-items:center"><div style="flex:2"><strong>Saját karakterek</strong><div class="muted" id="guestCharacterSummary">0 / 5 mentve</div></div><a href="/guest/characters" style="color:var(--accent);font-size:13px;text-decoration:none">Kezelés →</a></div></div>
 <div class="characterPicker"><div class="pickerTitle">Karakterek ebben a mesében <span id="guestSelectedCount">0 / 5</span></div><div id="guestCharacterChoices" class="grid"><span class="muted">Nincs mentett karakter.</span></div></div>
@@ -50,7 +45,16 @@
 <label for="intensity">Izgalmi szint: <span id="intensityLabel">2 · Enyhén kalandos</span></label><input id="intensity" type="range" min="1" max="5" value="2">
 <div class="row" style="margin-top:13px"><button id="make">Mese generálása</button><button id="speak" class="secondary" disabled>Felolvasás</button></div><div class="muted" id="status" aria-live="polite">Készen áll.</div>
 <label for="story">Meseszöveg</label><textarea id="story" placeholder="Itt jelenik meg a mese. Szerkesztheted felolvasás előtt."></textarea><div class="row"><button id="save" class="secondary" disabled>Mese mentése a fiókba</button><button id="downloadText" class="secondary">Szöveg letöltése (.txt)</button></div><audio id="player" controls class="hidden"></audio><div class="row"><button id="downloadAudio" class="secondary" disabled>Hang letöltése (.wav)</button></div>
-</section><section class="card" id="stories" data-page="library"><div class="row" style="align-items:center"><h2 style="flex:2">Mentett meséim</h2><button id="reloadStories" class="secondary">Frissítés</button></div><div id="storyList" class="muted">Még nincs mentett meséd.</div></section>
+</section>
+<section class="card" id="stories" data-page="library"><div class="row" style="align-items:center"><h2 style="flex:2">Mentett meséim</h2><button id="reloadStories" class="secondary">Frissítés</button></div><div id="storyList" class="muted">Még nincs mentett meséd.</div></section>
+<section class="card" id="guestVoice" data-page="profile"><div class="row" style="align-items:center"><h2 id="welcome" style="flex:2">Saját fiók</h2><button id="logout" class="secondary">Kijelentkezés</button></div><h2 style="margin-top:14px">Saját hangprofil</h2><p class="hint">Rögzíts 30–60 másodperces, tiszta hangmintát. A hangminta kizárólag a saját fiókodhoz tartozik.</p><div class="row"><button id="record">Felvétel indítása</button><button id="stop" class="secondary" disabled>Felvétel leállítása</button></div><audio id="preview" controls class="hidden"></audio><div class="muted" id="voiceStatus">Hangprofil ellenőrzése…</div></section>
+
+<div id="disabled" hidden><strong>A külső megosztás jelenleg ki van kapcsolva.</strong><br>A szolgáltatás tulajdonosa most nem engedélyezi a vendég hozzáférést. Próbáld újra később.</div>
+<div id="guestApp">
+<section class="card" id="authCard"><h2>Vendégfiók</h2><p class="hint">A meséid és hangmintád a megosztó számítógépén, a saját fiókodhoz elkülönítve tárolódnak.</p><div class="row"><div><label for="username">Felhasználónév</label><input id="username" maxlength="32" autocomplete="username"></div><div><label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="row" style="margin-top:10px"><button id="login">Bejelentkezés</button><button id="register" class="secondary">Regisztráció</button></div><div class="muted" id="authStatus" aria-live="polite">Jelentkezz be vagy hozz létre fiókot. A jelszó legalább 10 karakter legyen.</div></section>
+<div id="workspace" class="hidden">
+
+
 </div></div></main>
 <script>
 const DISABLED=%%SHARE_DISABLED%%;const $=id=>document.getElementById(id);let token=localStorage.getItem("story_guest_token")||"",recorder=null,stream=null,chunks=[],audioBlob=null,lastAudioFilename=null;
