@@ -59,3 +59,17 @@ Create a Brevo API key (not an SMTP key) under SMTP & API -> API Keys.
 The key is only read by the server and must never be placed in browser code or
 committed to Git. Email delivery remains disabled until BREVO_API_KEY is set.
 Use a real, monitored BREVO_REPLY_TO mailbox if replies should be handled.
+
+## Public site and health check
+
+The root route serves the Tyhuri project landing page. The StoryTellingEngine
+operator UI is available at /app, and registered guests use /guest.
+The /health endpoint returns a compact service status document.
+
+Run a local health check from PowerShell:
+
+    .\health-check.ps1
+
+The application listens on port 8787. For external access, use the configured
+Cloudflare Tunnel and keep the sharing gate enabled; do not publish the app
+port directly to the Internet.

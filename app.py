@@ -162,6 +162,10 @@ def home():
 @app.get("/app")
 def storytelling_app():
     return FileResponse(ROOT / "static" / "index.html")
+@app.get("/health")
+def health():
+    return {"ok": True, "service": "StoryTellingEngine", "story_model": STORY_MODEL,
+            "speech_model_loaded": tts is not None, "resource_mode": resource_mode}
 
 @app.get("/admin/users")
 @app.get("/users")
