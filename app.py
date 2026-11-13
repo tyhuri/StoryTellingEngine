@@ -163,7 +163,8 @@ def set_resource_mode(payload: dict, request: Request):
 
 @app.get("/")
 def home():
-    return FileResponse(ROOT / "static" / "landing.html")
+    # Port 8787 is dedicated to StoryTellingEngine; serve the admin app at root.
+    return FileResponse(ROOT / "static" / "index.html")
 
 @app.get("/app")
 def storytelling_app():
