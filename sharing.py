@@ -12,11 +12,22 @@ _last_attempt = {}
 _rate_windows = {}
 _rate_last_prune = 0.0
 
+def _is_loopback_peer(peer):
+    """Recognize loopback peers, including IPv4-mapped IPv6 socket addresses."""
+    try:
+        address = ipaddress.ip_address(str(peer or ""))
+        if getattr(address, "ipv4_mapped", None):
+            address = address.ipv4_mapped
+        return address.is_loopback
+    except ValueError:
+        return False
+
+
 def client_ip(request):
     """Use Cloudflare's client IP only when the TCP peer is the local tunnel proxy."""
     peer = request.client.host if request.client else ""
     forwarded = request.headers.get("cf-connecting-ip", "").strip()
-    if peer in ("127.0.0.1", "::1") and forwarded:
+    if _is_loopback_peer(peer) and forwarded:
         return forwarded[:64]
     return (peer or "unknown")[:64]
 
@@ -24,7 +35,7 @@ def client_ip(request):
 def is_cloudflare_request(request):
     """A forwarded header is trusted only from the local cloudflared process."""
     peer = request.client.host if request.client else ""
-    return peer in ("127.0.0.1", "::1") and bool(request.headers.get("cf-connecting-ip"))
+    return _is_loopback_peer(peer) and bool(request.headers.get("cf-connecting-ip"))
 
 
 def is_lan_request(request):

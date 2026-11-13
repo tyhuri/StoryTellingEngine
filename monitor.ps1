@@ -111,7 +111,7 @@ function Start-StoryEngine {
     try {
         $p = Start-Process -FilePath $Python -ArgumentList @(
             "-X", "utf8", "-u", "-m", "uvicorn", "app:app",
-            "--host", "0.0.0.0", "--port", "$Port"
+            "--host", "0.0.0.0", "--port", "$Port", "--no-proxy-headers"
         ) -WorkingDirectory $Root -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
         Write-MonitorLog "RECOVERY" "Started StoryTellingEngine using virtualenv Python; PID $($p.Id)."
         return $true
