@@ -43,6 +43,11 @@ $ErrorActionPreference='Stop'
 $t=Get-ScheduledTask -TaskName 'StoryTellingEngine-CloudflareTunnel' -ErrorAction SilentlyContinue
 if(-not $t){ throw "Scheduled task StoryTellingEngine-CloudflareTunnel was not found." }
 if($t.State -eq 'Running'){ Stop-ScheduledTask -TaskName $t.TaskName; Start-Sleep -Seconds 2 }
+# Remove stale/manual copies of this same named tunnel, but leave Quick Tunnels untouched.
+Get-CimInstance Win32_Process -Filter "name='cloudflared.exe'" |
+  Where-Object { $_.CommandLine -like '*tunnel run storytelling-engine*' } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 1
 Start-ScheduledTask -TaskName $t.TaskName
 $until=(Get-Date).AddSeconds(18)
 do {
