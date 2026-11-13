@@ -7,7 +7,7 @@ main{width:min(900px,100%);margin:auto;padding:24px 18px 50px}.top{display:flex;
 @media(max-width:700px){main{padding:15px 11px 35px}.layout{grid-template-columns:1fr}.card{padding:14px}.top{align-items:flex-start}.nav{position:sticky;top:0;z-index:10;background:rgba(16,19,28,.94);backdrop-filter:blur(12px);margin:0 -11px;padding:9px 11px 10px}.formActions{display:grid;grid-template-columns:1fr}.actions button{min-height:42px}}
 </style></head><body><main>
 <header class="top"><div><h1>Karakterkönyvtár</h1><div class="sub">Admin · legfeljebb 5 mentett szereplő</div></div><div class="count" id="count">0 / 5</div></header>
-<nav class="nav"><a href="/">← Meseíró</a><a href="/#plannerCard">Mese beállításai</a><a href="/#editorCard">Mese és felolvasás</a><a href="/#libraryCard">Mentett mesék</a></nav>
+<nav class="nav"><a href="/app">← Meseíró</a><a href="/app#page-planner">Mese beállításai</a><a href="/app#page-editor">Mese és felolvasás</a><a href="/app#page-library">Mentett mesék</a></nav>
 <div class="layout"><section class="card"><div class="itemHead"><h2>Mentett karakterek</h2><span class="count" id="listCount">0 / 5</span></div><p class="hint">A karakterek az admin könyvtárban maradnak, és a meseíróban bármikor kiválaszthatók.</p><div id="characterList" class="list"><div class="empty">Betöltés…</div></div></section>
 <section class="card"><h2 id="formTitle">Új karakter</h2><p class="hint">Rögzítsd azokat a tulajdonságokat, amelyeknek a modellnek minden történetben következetesen meg kell felelnie.</p>
 <label for="characterName">Név</label><input id="characterName" maxlength="50" placeholder="Pl. Luna">
