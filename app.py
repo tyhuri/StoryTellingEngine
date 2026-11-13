@@ -157,6 +157,10 @@ def set_resource_mode(payload: dict, request: Request):
 
 @app.get("/")
 def home():
+    return FileResponse(ROOT / "static" / "landing.html")
+
+@app.get("/app")
+def storytelling_app():
     return FileResponse(ROOT / "static" / "index.html")
 
 @app.get("/admin/users")
