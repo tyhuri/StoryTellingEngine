@@ -219,6 +219,11 @@ def share_settings(request: Request):
             "tunnel_running": bool(named.get("running") or status["running"]),
             "url": named_url or (urls[-1] if urls else status["url"]),
             "error": named.get("error", status["error"]),
+            "tunnel_configured": named.get("configured", False),
+            "tunnel_state": named.get("state", "UNKNOWN"),
+            "tunnel_process_ids": named.get("process_ids", []),
+            "tunnel_last_result": named.get("last_result"),
+            "tunnel_hostname": named.get("hostname", ""),
             "guest_url": "/guest"}
 
 @app.get("/api/share/tunnel")

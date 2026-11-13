@@ -609,10 +609,10 @@ $("refreshStorageBtn").addEventListener("click",refreshStorage);$("deleteAllCach
 let lastShareEventStamp=0,shareNotice="";
 async function refreshSharing(){
  try{
-  const [sr,er,tr]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"}),fetch("/api/share/tunnel",{cache:"no-store"})]);
-  const s=await sr.json(),e=await er.json(),t=await tr.json();
-  const tunnelState=t.running?"ONLINE":(t.configured?"OFFLINE":(t.state||"UNKNOWN"));
-  $("cloudflareDiag").textContent="Named Tunnel: "+tunnelState+" · Task: "+(t.state||"unknown")+" · cloudflared PID: "+((t.process_ids||[]).join(", ")||"—")+(t.last_result!==undefined?" · Last result: "+t.last_result:"")+(t.error?" · "+t.error:"");
+  const [sr,er]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"})]);
+  const s=await sr.json(),e=await er.json();
+  const tunnelState=s.tunnel_running?"ONLINE":(s.tunnel_configured?"OFFLINE":"UNKNOWN");
+  $("cloudflareDiag").textContent="Named Tunnel: "+tunnelState+" · Task: "+(s.tunnel_state||"unknown")+" · cloudflared PID: "+((s.tunnel_process_ids||[]).join(", ")||"—")+(s.tunnel_last_result!==undefined?" · Last result: "+s.tunnel_last_result:"")+(s.error?" · "+s.error:"");
   $("shareToggle").checked=!!s.enabled;
   $("shareState").textContent=s.enabled?"ENGEDÉLYEZVE":"LETILTVA";
   if(s.enabled)shareNotice="";
