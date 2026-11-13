@@ -74,6 +74,16 @@ The application listens on port 8787. For external access, use the configured
 Cloudflare Tunnel and keep the sharing gate enabled; do not publish the app
 port directly to the Internet.
 
+### Cloudflare named tunnel diagnostics
+
+The admin application's **Megosztás** page reports the Windows
+`StoryTellingEngine-CloudflareTunnel` scheduled task state, the matching
+`cloudflared.exe` process IDs, the last task result and configured hostname.
+Use **Tunnel újraindítása** there to stop and start the named-tunnel task.
+The restart endpoint is local-admin-only; it does not expose tunnel controls
+through the public guest interface. The application intentionally does not
+spawn a second Quick Tunnel when a named tunnel config exists.
+
 ## Local backup and recovery
 
 Create an immediate backup from PowerShell:

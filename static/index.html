@@ -111,6 +111,11 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <div id="shareInfo" class="recommend" role="alert" aria-live="assertive">A külső megosztás ki van kapcsolva. A vendégek tájékoztató oldalt látnak.</div>
 <div class="small">Nyilvános vendéglink: <a id="shareUrl" href="#" target="_blank" rel="noopener">Tunnel indulására vár…</a></div>
 <div class="small" id="shareTunnelState" aria-live="polite">Cloudflare Tunnel állapot ellenőrzése…</div>
+<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px">
+ <div class="small" id="cloudflareDiag" style="flex:1;min-width:180px">Named Tunnel diagnosztika betöltése…</div>
+ <button type="button" class="secondary" id="restartCloudflareBtn">Tunnel újraindítása</button>
+</div>
+<div class="small" id="cloudflareActionState" role="status" aria-live="polite"></div>
 <h3 style="font-size:14px;margin:16px 0 6px">Külső hozzáférési próbálkozások</h3>
 <div class="tableWrap" id="shareEvents">Még nincs rögzített próbálkozás.</div>
 </details>
@@ -604,8 +609,10 @@ $("refreshStorageBtn").addEventListener("click",refreshStorage);$("deleteAllCach
 let lastShareEventStamp=0,shareNotice="";
 async function refreshSharing(){
  try{
-  const [sr,er]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"})]);
-  const s=await sr.json(),e=await er.json();
+  const [sr,er,tr]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"}),fetch("/api/share/tunnel",{cache:"no-store"})]);
+  const s=await sr.json(),e=await er.json(),t=await tr.json();
+  const tunnelState=t.running?"ONLINE":(t.configured?"OFFLINE":(t.state||"UNKNOWN"));
+  $("cloudflareDiag").textContent="Named Tunnel: "+tunnelState+" · Task: "+(t.state||"unknown")+" · cloudflared PID: "+((t.process_ids||[]).join(", ")||"—")+(t.last_result!==undefined?" · Last result: "+t.last_result:"")+(t.error?" · "+t.error:"");
   $("shareToggle").checked=!!s.enabled;
   $("shareState").textContent=s.enabled?"ENGEDÉLYEZVE":"LETILTVA";
   if(s.enabled)shareNotice="";
@@ -634,6 +641,17 @@ async function refreshSharing(){
 
  }catch(err){$("shareTunnelState").textContent="Megosztási állapot nem olvasható: "+err.message;}
 }
+$("restartCloudflareBtn").addEventListener("click",async()=>{
+ const btn=$("restartCloudflareBtn"),state=$("cloudflareActionState");
+ if(btn.disabled)return;
+ btn.disabled=true;state.textContent="Cloudflare Tunnel leállítása és újraindítása…";
+ try{
+  const r=await fetch("/api/share/tunnel/restart",{method:"POST",cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw Error(d.detail||d.error||("HTTP "+r.status));
+  state.textContent="Tunnel újraindítva · "+(d.process_ids||[]).join(", ")+" · "+d.state;
+ }catch(e){state.textContent="Újraindítás sikertelen: "+e.message;}
+ finally{btn.disabled=false;await refreshSharing();}
+});
 $("shareToggle").addEventListener("change",async()=>{
  const enabled=$("shareToggle").checked;$("shareToggle").disabled=true;
  try{const r=await fetch("/api/share/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Mentési hiba");}

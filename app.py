@@ -8,6 +8,7 @@ import imageio_ffmpeg
 import sharing
 import guest_accounts
 import email_service
+import cloudflare_tunnel
 
 ROOT = Path(__file__).resolve().parent
 
@@ -209,9 +210,32 @@ def share_settings(request: Request):
     import re
     urls = re.findall(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com", log_text)
     status = sharing.tunnel_status()
-    return {"enabled": sharing.read_state()["enabled"], "tunnel_running": status["running"],
-            "url": urls[-1] if urls else status["url"], "error": status["error"],
+    try:
+        named = cloudflare_tunnel.status()
+    except Exception:
+        named = {}
+    named_url = ("https://" + named["hostname"]) if named.get("hostname") else ""
+    return {"enabled": sharing.read_state()["enabled"],
+            "tunnel_running": bool(named.get("running") or status["running"]),
+            "url": named_url or (urls[-1] if urls else status["url"]),
+            "error": named.get("error", status["error"]),
             "guest_url": "/guest"}
+
+@app.get("/api/share/tunnel")
+def share_tunnel_status(request: Request):
+    _local_admin_request(request)
+    try:
+        return cloudflare_tunnel.status()
+    except Exception as exc:
+        return {"configured": False, "running": False, "state": "ERROR", "error": str(exc)[:500]}
+
+@app.post("/api/share/tunnel/restart")
+def restart_share_tunnel(request: Request):
+    _local_admin_request(request)
+    try:
+        return {"ok": True, **cloudflare_tunnel.restart()}
+    except Exception as exc:
+        raise HTTPException(500, "Cloudflare Tunnel restart failed: " + str(exc)[:500])
 
 @app.post("/api/share/settings")
 def update_share_settings(payload: dict, request: Request):
