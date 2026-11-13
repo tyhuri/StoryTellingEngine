@@ -69,10 +69,15 @@ def start_tunnel(executable):
             return
         TUNNEL["url"] = ""
         TUNNEL["error"] = ""
+        config = ROOT / "data" / "quick-tunnel.yml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        # An empty config prevents ~/.cloudflared/config.yml ingress rules from
+        # catching the randomized trycloudflare.com hostname and returning 404.
+        config.write_text("{}\n", encoding="utf-8")
         log = (ROOT / "data" / "cloudflared.log").open("w", encoding="utf-8")
         try:
             p = __import__("subprocess").Popen(
-                [str(executable), "tunnel", "--protocol", "http2", "--url", "http://127.0.0.1:8787", "--no-autoupdate"],
+                [str(executable), "--config", str(config), "tunnel", "--protocol", "http2", "--url", "http://127.0.0.1:8787", "--no-autoupdate"],
                 cwd=str(ROOT), stdout=log, stderr=log, stdin=__import__("subprocess").DEVNULL,
                 creationflags=getattr(__import__("subprocess"), "CREATE_NO_WINDOW", 0)
             )

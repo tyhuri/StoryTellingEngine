@@ -116,14 +116,11 @@ def load_model():
     # Keep startup light: the shared LLM can use the GPU until speech synthesis is requested.
     print(f"Story Engine ready; XTTS loads on first playback; story model: {STORY_MODEL}", flush=True)
     cloudflared = ROOT / "bin" / "cloudflared.exe"
-    named_tunnel_config = Path.home() / ".cloudflared" / "config.yml"
-    if named_tunnel_config.is_file():
-        # A persistent named tunnel is managed separately (Scheduled Task).
-        # Do not spawn an additional temporary Quick Tunnel from the web app.
-        print("Cloudflare named tunnel configured; automatic Quick Tunnel disabled", flush=True)
-    elif cloudflared.is_file():
+    if cloudflared.is_file():
+        # Keep a temporary Quick Tunnel available while the custom hostname is pending.
+        # The named tunnel remains independently managed by its Scheduled Task.
         threading.Thread(target=sharing.start_tunnel, args=(cloudflared,), daemon=True).start()
-        print("Cloudflare Quick Tunnel starting in background", flush=True)
+        print("Cloudflare Quick Tunnel fallback starting in background", flush=True)
     else:
         print("Cloudflare sharing unavailable: bin/cloudflared.exe not installed", flush=True)
 
@@ -216,8 +213,8 @@ def share_settings(request: Request):
     except Exception:
         named = {}
     named_url = ("https://" + named["hostname"]) if named.get("hostname") else ""
-    quick_url = urls[-1] if urls else status["url"]
-    # Prefer the randomized Quick Tunnel while the custom domain is not active.
+    quick_url = (urls[-1] if urls else status["url"]) if status["running"] else ""
+    # Never advertise an old trycloudflare URL after its connector has stopped.
     return {"enabled": sharing.read_state()["enabled"],
             "tunnel_running": bool(named.get("running") or status["running"]),
             "url": quick_url or named_url,
