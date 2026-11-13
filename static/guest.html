@@ -35,6 +35,7 @@
  .guestNav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:112px;width:190px;max-height:calc(100vh - 136px);overflow-y:auto;flex-direction:column;align-items:stretch;padding:0 6px 0 0;margin:0;border:0;background:transparent}
  .guestNav .nav-label{padding:13px 3px 3px}.guestNav a{width:100%;white-space:normal;border-radius:10px}
 }
+@media(max-width:1119px){.mobile-nav .nav-label,.guestNav .nav-label{display:none}}
 </style></head><body><main><header><h1>Storytime</h1><div class="sub">Vendégfiók · saját mesék · saját hangprofil</div></header>
 <nav class="guestNav" aria-label="Vendég navigáció"><span class="nav-label">MESE</span><a href="#page-story">Meseírás</a><span class="nav-label">SAJÁT TARTALMAK</span><a href="/guest/characters">Karakterek</a><a href="#page-library">Mentett mesék</a><span class="nav-label">FIÓK</span><a href="#page-profile">Hangprofil</a></nav>
 <section class="card" id="guestPlanner" data-page="story"><h2>Mese beállításai</h2><label for="theme">Téma / kiinduló ötlet</label><input id="theme" maxlength="180" value="Egy kedves erdei kaland"><div class="row"><div><label for="age">Korosztály</label><select id="age"><option value="2-3">2–3 év</option><option value="3-5" selected>3–5 év</option><option value="5-7">5–7 év</option><option value="8-10">8–10 év</option></select></div><div><label for="length">Mese hossza</label><select id="length"><option value="short">Rövid · 2–3 perc</option><option value="medium" selected>Közepes · 4–6 perc</option><option value="long">Hosszú · 7–9 perc</option></select></div></div>
