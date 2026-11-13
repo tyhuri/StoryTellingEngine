@@ -70,6 +70,12 @@ Run a local health check from PowerShell:
 
     .\health-check.ps1
 
+For a read-only audit of StoryTellingEngine, the Rocky dashboard, the Rocky phone companion, local port ownership, both Cloudflare tunnel processes, the named-tunnel scheduled task, and public domain delegation, run:
+
+    .\deployment-audit.ps1
+
+The audit does not start, stop, restart, or reconfigure any service, port, tunnel, or DNS record. The Rocky dashboard uses port 8766; the Rocky phone companion uses HTTPS on port 8770; StoryTellingEngine uses port 8787.
+
 The application listens on port 8787. For external access, use the configured
 Cloudflare Tunnel and keep the sharing gate enabled; do not publish the app
 port directly to the Internet.
