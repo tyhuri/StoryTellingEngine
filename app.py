@@ -115,7 +115,12 @@ def load_model():
     # Keep startup light: the shared LLM can use the GPU until speech synthesis is requested.
     print(f"Story Engine ready; XTTS loads on first playback; story model: {STORY_MODEL}", flush=True)
     cloudflared = ROOT / "bin" / "cloudflared.exe"
-    if cloudflared.is_file():
+    named_tunnel_config = Path.home() / ".cloudflared" / "config.yml"
+    if named_tunnel_config.is_file():
+        # A persistent named tunnel is managed separately (Scheduled Task).
+        # Do not spawn an additional temporary Quick Tunnel from the web app.
+        print("Cloudflare named tunnel configured; automatic Quick Tunnel disabled", flush=True)
+    elif cloudflared.is_file():
         threading.Thread(target=sharing.start_tunnel, args=(cloudflared,), daemon=True).start()
         print("Cloudflare Quick Tunnel starting in background", flush=True)
     else:

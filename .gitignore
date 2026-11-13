@@ -46,3 +46,6 @@ verify_*.js
 
 bin/
 
+
+# Local user-data backups (never commit account databases or voice samples)
+backups/

@@ -73,3 +73,15 @@ Run a local health check from PowerShell:
 The application listens on port 8787. For external access, use the configured
 Cloudflare Tunnel and keep the sharing gate enabled; do not publish the app
 port directly to the Internet.
+
+## Local backup and recovery
+
+Create an immediate backup from PowerShell:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\backup-now.ps1
+
+Backups are written to the ignored backups directory. The archive includes
+a SQLite-consistent guest-account database snapshot, guest voice profiles,
+generated audio, administrator characters and sharing settings. Archives older
+than 21 days are removed automatically by the backup job. Backups remain local;
+copy them to a separate disk or trusted cloud backup for disaster recovery.
