@@ -99,7 +99,7 @@ async function loadGuestCharacters(){try{const d=await api("/public-api/characte
 
 const accountQuery=new URLSearchParams(location.search);
 if(accountQuery.has("verify")){fetch("/public-api/auth/verify-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:accountQuery.get("verify")})}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.detail||"Verification failed");$("authStatus").textContent="Email verified successfully.";}).catch(e=>$("authStatus").textContent=e.message).finally(()=>history.replaceState(null,"",location.pathname));}
-if(accountQuery.has("reset")){$("resetBox").classList.remove("hidden");$("authStatus").textContent="Enter a new password (10 to 128 characters).";}
+if(accountQuery.has("reset")){token="";localStorage.removeItem("story_guest_token");workspace(false);$("resetBox").classList.remove("hidden");$("authStatus").textContent="Enter a new password (10 to 128 characters).";}
 if(DISABLED){$("disabled").hidden=false;$("guestApp").hidden=true;}else if(token){workspace(true);api("/public-api/me").then(async()=>{await refreshMe();await loadStories();await loadGuestCharacters();}).catch(()=>{token="";localStorage.removeItem("story_guest_token");workspace(false);});}
 
 (function(){
