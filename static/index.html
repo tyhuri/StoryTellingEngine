@@ -92,6 +92,13 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
  .mobile-nav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:112px;width:190px;max-height:calc(100vh - 136px);overflow-y:auto;flex-direction:column;align-items:stretch;padding:0 6px 0 0;margin:0}
  .mobile-nav a{width:100%;white-space:normal;border-radius:10px}
 }
+
+.voiceSample{border:1px solid var(--line);background:#111725;border-radius:12px;padding:13px 14px;margin-top:12px;color:#e3e9f5;font-size:13px;line-height:1.65}
+.voiceSample h3{font-size:14px;margin:0 0 5px;color:#f3f5fa}
+.voiceSampleIntro{font-size:12px;color:var(--muted);margin:0 0 12px}
+.voiceSample section{border-top:1px solid #30394d;padding-top:9px;margin-top:9px}
+.voiceSample section strong{display:block;color:#bcd5f8;font-size:12px;margin-bottom:4px}
+.voiceSample section p{margin:0}
 </style></head>
 <body><main>
 <header class="top"><div><h1>Storytime</h1><div class="sub">Mesegenerálás · saját hang · helyi XTTS-v2</div></div><div class="diagGroup"><div class="status" id="status" role="status" aria-live="polite">CONNECTING TO ENGINE...</div><button id="recoverBtn" class="secondary recoverBtn" type="button" title="Kapcsolatok és modellek helyreállítása">↻ Helyreállítás</button><div id="recoveryState" class="small" aria-live="polite"></div></div></header>
@@ -119,7 +126,14 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <details class="profile-settings">
 <summary>Hangprofilok kezelése · új profil, átnevezés vagy törlés</summary>
 <p class="hint">A hangminták ezen a PC-n maradnak. Készíts 30–60 másodperces, tiszta felvételt csendes helyen, természetes hangon. Ne suttogj, ne színészkedj, és tartsd a mikrofont kb. 15–20 cm-re.</p>
-<div class="recommend"><strong>Felolvasandó mintaszöveg</strong><p id="voiceSampleText">Jó estét! Most egy rövid hangmintát készítek a saját hangomról. Kényelmesen ülök, és természetes tempóban beszélek. Nem sietek, minden szót tisztán ejtek ki.\n\nA kiskert végében egy öreg diófa állt. Reggelente madarak énekeltek az ágai között, délután pedig a levelek halkan susogtak a szélben. Egy nap egy apró sün baktatott elő a bokrok alól. Megállt, körülnézett, majd óvatosan továbbindult a puha avaron.\n\nKint lassan este lett. Az ég alján narancssárga fény derengett, az első csillagok pedig sorra felragyogtak. A ház ablakából meleg fény szűrődött ki. Minden elcsendesedett, és a kertet betöltötte a nyugodt éjszaka.\n\nMost egy kicsit halkabban beszélek, aztán ismét visszatérek a megszokott hangerőmhöz. A hangom természetes, nyugodt és jól érthető. Ez a felvétel segít megőrizni a beszédem jellegzetes hangzását.</p></div>
+<div class="voiceSample" id="voiceSampleText" aria-label="Felolvasand&#243; hangminta">
+  <h3>Felolvasand&#243; mintasz&#246;veg</h3>
+  <p class="voiceSampleIntro">Olvasd fel term&#233;szetes temp&#243;ban, k&#233;nyelmes hanger&#337;vel. A r&#233;szek k&#246;z&#246;tt tarts r&#246;vid sz&#252;netet. Nem kell sz&#243; szerint t&#246;k&#233;letesen felolvasnod.</p>
+  <section><strong>1. Term&#233;szetes besz&#233;d</strong><p>J&#243; est&#233;t! Most egy r&#246;vid hangmint&#225;t k&#233;sz&#237;tek a saj&#225;t hangomr&#243;l. K&#233;nyelmesen &#252;l&#246;k, &#233;s term&#233;szetes temp&#243;ban besz&#233;lek. Nem sietek, minden sz&#243;t tiszt&#225;n ejtek ki.</p></section>
+  <section><strong>2. Le&#237;r&#243; sz&#246;veg</strong><p>A kiskert v&#233;g&#233;ben egy &#246;reg di&#243;fa &#225;llt. Reggelente madarak &#233;nekeltek az &#225;gai k&#246;z&#246;tt, d&#233;lut&#225;n pedig a levelek halkan susogtak a sz&#233;lben. Egy nap egy apr&#243; s&#252;n baktatott el&#337; a bokrok al&#243;l. Meg&#225;llt, k&#246;r&#252;ln&#233;zett, majd &#243;vatosan tov&#225;bbindult a puha avaron.</p></section>
+  <section><strong>3. Nyugodt, esti hangulat</strong><p>Kint lassan este lett. Az &#233;g alj&#225;n narancss&#225;rga f&#233;ny derengett, az els&#337; csillagok pedig sorra felragyogtak. A h&#225;z ablak&#225;b&#243;l meleg f&#233;ny sz&#369;r&#337;d&#246;tt ki. Minden elcsendesedett, &#233;s a kertet bet&#246;lt&#246;tte a nyugodt &#233;jszaka.</p></section>
+  <section><strong>4. Hanger&#337; &#233;s hangs&#250;lyv&#225;lt&#225;s</strong><p>Most egy kicsit halkabban besz&#233;lek, azt&#225;n ism&#233;t visszat&#233;rek a megszokott hanger&#337;mh&#246;z. A hangom term&#233;szetes, nyugodt &#233;s j&#243;l &#233;rthet&#337;. Ez a felv&#233;tel seg&#237;t meg&#337;rizni a besz&#233;dem jellegzetes hangz&#225;s&#225;t.</p></section>
+</div>
 <div class="row" style="margin-top:10px"><button id="recordVoiceBtn" type="button">Felvétel indítása</button><button id="stopRecordBtn" class="secondary" type="button" disabled>Felvétel leállítása</button></div>
 <div class="small" id="recordState" aria-live="polite">A felvételhez engedélyezd a mikrofon használatát. HTTPS-en vagy localhoston működik.</div>
 <audio id="recordPreview" controls hidden style="width:100%"></audio>
