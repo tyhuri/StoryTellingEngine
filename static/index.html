@@ -101,7 +101,7 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 .voiceSample section p{margin:0}
 </style></head>
 <body><main>
-<header class="top"><div><h1>Storytime</h1><div class="sub">Mesegenerálás · saját hang · helyi XTTS-v2</div></div><div class="diagGroup"><div class="status" id="status" role="status" aria-live="polite">CONNECTING TO ENGINE...</div><button id="recoverBtn" class="secondary recoverBtn" type="button" title="Kapcsolatok és modellek helyreállítása">↻ Helyreállítás</button><div id="recoveryState" class="small" aria-live="polite"></div></div></header>
+<header class="top"><div><h1>Storytime</h1><div class="sub">Mesegenerálás · saját hang · helyi XTTS-v2</div></div><div class="diagGroup"><div class="status" id="status" role="status" aria-live="polite">CONNECTING TO ENGINE...</div><div class="status" id="tunnelStatusTop" role="status" aria-live="polite">CLOUDFLARE TUNNEL: CHECKING…</div><button id="recoverBtn" class="secondary recoverBtn" type="button" title="Kapcsolatok és modellek helyreállítása">↻ Helyreállítás</button><div id="recoveryState" class="small" aria-live="polite"></div></div></header>
 <section class="card" id="sharingCard" data-page="sharing">
 <h2>Külső megosztás · Cloudflare Tunnel</h2>
 <div class="row" style="align-items:center"><label class="aspect" style="flex:1"><input id="shareToggle" type="checkbox"> Külső vendég-hozzáférés engedélyezése</label><span class="tag" id="shareState">ELLENŐRZÉS…</span></div>
@@ -612,6 +612,10 @@ async function refreshSharing(){
   const [sr,er]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"})]);
   const s=await sr.json(),e=await er.json();
   const tunnelState=s.tunnel_running?"ONLINE":(s.tunnel_configured?"OFFLINE":"UNKNOWN");
+  const topTunnel=$("tunnelStatusTop");
+  topTunnel.textContent="CLOUDFLARE TUNNEL: "+tunnelState+(s.tunnel_state?" · "+s.tunnel_state:"");
+  topTunnel.style.borderColor=s.tunnel_running?"#299b69":(s.tunnel_configured?"#c58b35":"var(--line)");
+  topTunnel.style.color=s.tunnel_running?"#75dfaa":(s.tunnel_configured?"#f0c477":"var(--muted)");
   $("cloudflareDiag").textContent="Named Tunnel: "+tunnelState+" · Task: "+(s.tunnel_state||"unknown")+" · cloudflared PID: "+((s.tunnel_process_ids||[]).join(", ")||"—")+(s.tunnel_last_result!==undefined?" · Last result: "+s.tunnel_last_result:"")+(s.error?" · "+s.error:"");
   $("shareToggle").checked=!!s.enabled;
   $("shareState").textContent=s.enabled?"ENGEDÉLYEZVE":"LETILTVA";
