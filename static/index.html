@@ -476,7 +476,7 @@ $("recoverBtn").addEventListener("click",async()=>{
  }finally{engineResetting=false;btn.disabled=false;setResetButton(btn,false);btn.textContent="↻ Helyreállítás";renderTopDiag();}
 });
 async function refresh(){
- engineChecking=true;renderTopDiag();
+ // Keep the last known diagnostic color during routine polling; only startup checks show yellow.
  try{
   const r=await fetch("/api/status",{cache:"no-store"});const s=await r.json();
   const ttsState=s.tts_loaded?("TTS: LOADED ("+String(s.device||"unknown").toUpperCase()+")"):"TTS: ON-DEMAND";
@@ -626,7 +626,7 @@ function setResetButton(btn,active){
  else{btn.style.background="";btn.style.color="";btn.style.border="";}
 }
 async function refreshSharing(){
- tunnelChecking=true;renderTopDiag();
+ // Routine tunnel polling must not flash the aggregate status yellow.
  try{
   const [sr,er]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"})]);
   const s=await sr.json(),e=await er.json();
