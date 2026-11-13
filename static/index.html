@@ -463,7 +463,7 @@ $("deleteVoiceBtn").addEventListener("click",async()=>{
 });
 $("recoverBtn").addEventListener("click",async()=>{
  const btn=$("recoverBtn");if(btn.disabled)return;
- btn.disabled=true;btn.textContent="Helyreállítás…";$("recoveryState").textContent="Kapcsolatok ellenőrzése, TTS/GPU felszabadítása…";
+ btn.disabled=true;engineResetting=true;setResetButton(btn,true);renderTopDiag();btn.textContent="Helyreállítás…";$("recoveryState").textContent="Kapcsolatok ellenőrzése, TTS/GPU felszabadítása…";
  try{
   const r=await fetch("/api/recover",{method:"POST",cache:"no-store"});
   const d=await r.json();if(!r.ok)throw Error(d.detail||("HTTP "+r.status));
@@ -473,9 +473,10 @@ $("recoverBtn").addEventListener("click",async()=>{
  }catch(e){
   $("recoveryState").textContent="Helyreállítás sikertelen: "+e.message+" — ellenőrizd, hogy a Story Engine szerver elérhető-e.";
   engineDiag="API: ERROR";engineHealthy=false;renderTopDiag();
- }finally{btn.disabled=false;btn.textContent="↻ Helyreállítás";}
+ }finally{engineResetting=false;btn.disabled=false;setResetButton(btn,false);btn.textContent="↻ Helyreállítás";renderTopDiag();}
 });
 async function refresh(){
+ engineChecking=true;renderTopDiag();
  try{
   const r=await fetch("/api/status",{cache:"no-store"});const s=await r.json();
   const ttsState=s.tts_loaded?("TTS: LOADED ("+String(s.device||"unknown").toUpperCase()+")"):"TTS: ON-DEMAND";
@@ -483,11 +484,11 @@ async function refresh(){
   const storyState=s.story_provider==="gemini"?"STORY: GEMINI READY":(s.story_ready?"STORY: OLLAMA READY":"STORY: MODEL OFFLINE");
   engineDiag=["API: ONLINE",voiceState,ttsState,storyState].join(" | ");
   engineHealthy=!!(s.ready&&s.voice_saved&&(s.story_provider==="gemini"||s.story_ready));
-  renderTopDiag();
+  engineChecking=false;renderTopDiag();
   $("generateBtn").disabled=!(s.ready&&s.voice_saved);
   if(!voiceProfiles.length && s.voice_saved){loadVoices();}
   if(s.story_provider==="ollama"&&!s.story_ready)$("message").textContent="A helyi mesemodell ("+s.story_model+") nem érhető el. Ellenőrizd, hogy fut-e az Ollama.";
- }catch(e){engineDiag="API: OFFLINE";engineHealthy=false;renderTopDiag();}
+ }catch(e){engineDiag="API: OFFLINE";engineHealthy=false;engineChecking=false;renderTopDiag();}
 }
 $("voiceFile").addEventListener("change",()=>{const f=$("voiceFile").files[0];$("voiceFileName").textContent=f?("Kiválasztva: "+f.name+" · "+(f.size/1024/1024).toFixed(2)+" MB"):"Nincs kiválasztott fájl."; $("message").textContent=f?"Fájl kiválasztva. Most nyomd meg a Hangminta mentése gombot.":"";});
 $("intensity").addEventListener("input",updateIntensity);
@@ -609,23 +610,30 @@ $("exportLibraryBtn").addEventListener("click",exportLibrary);
 ["filterAge","filterLength","filterIntensity"].forEach(id=>$(id).addEventListener("change",renderLibrary));
 $("refreshStorageBtn").addEventListener("click",refreshStorage);$("deleteAllCacheBtn").addEventListener("click",deleteAllCache);$("deleteAllAudioBtn").addEventListener("click",deleteAllAudio);
 let lastShareEventStamp=0,shareNotice="";
-let engineDiag="API: CHECKING",engineHealthy=false,tunnelDiag="TUNNEL: CHECKING",tunnelHealthy=false,tunnelResetting=false;
+let engineDiag="API: CHECKING",engineHealthy=false,tunnelDiag="TUNNEL: CHECKING",tunnelHealthy=false;
+let engineChecking=true,tunnelChecking=true,engineResetting=false,tunnelResetting=false;
 function renderTopDiag(){
  const el=$("status");el.textContent=engineDiag+" | "+(tunnelResetting?"TUNNEL: RESETTING":tunnelDiag);
- const checking=engineDiag.includes("CHECKING")||tunnelDiag.includes("CHECKING");
- const failed=engineDiag.includes("OFFLINE")||engineDiag.includes("MISSING")||engineDiag.includes("MODEL OFFLINE")||(!engineHealthy&&!checking)||(!tunnelHealthy&&!tunnelDiag.includes("CHECKING"));
- const color=tunnelResetting?"blue":(checking?"yellow":(failed?"red":"green"));
+ const checking=engineChecking||tunnelChecking;
+ const failed=engineDiag.includes("OFFLINE")||engineDiag.includes("ERROR")||engineDiag.includes("MISSING")||engineDiag.includes("MODEL OFFLINE")||(!engineHealthy&&!engineChecking)||(!tunnelHealthy&&!tunnelChecking);
+ const resetting=engineResetting||tunnelResetting;
+ const color=resetting?"blue":(checking?"yellow":(failed?"red":"green"));
  el.style.borderColor=color==="blue"?"#3988e8":color==="yellow"?"#c58b35":color==="red"?"#d34b4b":"#299b69";
  el.style.color=color==="blue"?"#8fc4ff":color==="yellow"?"#f0c477":color==="red"?"#ff8585":"#75dfaa";
 }
+function setResetButton(btn,active){
+ if(active){btn.style.background="#2563eb";btn.style.color="#ffffff";btn.style.border="1px solid #60a5fa";}
+ else{btn.style.background="";btn.style.color="";btn.style.border="";}
+}
 async function refreshSharing(){
+ tunnelChecking=true;renderTopDiag();
  try{
   const [sr,er]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"})]);
   const s=await sr.json(),e=await er.json();
   const tunnelState=s.tunnel_running?"ONLINE":(s.tunnel_configured?"OFFLINE":"UNKNOWN");
   tunnelHealthy=!!s.tunnel_running;
   tunnelDiag="TUNNEL: "+tunnelState+(s.tunnel_state?" · "+s.tunnel_state:"");
-  renderTopDiag();
+  tunnelChecking=false;renderTopDiag();
   $("cloudflareDiag").textContent="Named Tunnel: "+tunnelState+" · Task: "+(s.tunnel_state||"unknown")+" · cloudflared PID: "+((s.tunnel_process_ids||[]).join(", ")||"—")+(s.tunnel_last_result!==undefined?" · Last result: "+s.tunnel_last_result:"")+(s.error?" · "+s.error:"");
   $("shareToggle").checked=!!s.enabled;
   $("shareState").textContent=s.enabled?"ENGEDÉLYEZVE":"LETILTVA";
@@ -653,18 +661,18 @@ async function refreshSharing(){
    const note=document.createElement("div");note.className="small";note.textContent="Az utolsó "+rows.length+" esemény látható"+(events.length>5?" · összesen "+events.length+" rögzítve":".");eventBox.appendChild(note);
   }else{eventBox.textContent="Még nincs rögzített próbálkozás.";}
 
- }catch(err){tunnelDiag="TUNNEL: CHECK FAILED";tunnelHealthy=false;renderTopDiag();$("shareTunnelState").textContent="Megosztási állapot nem olvasható: "+err.message;}
+ }catch(err){tunnelDiag="TUNNEL: CHECK FAILED";tunnelHealthy=false;tunnelChecking=false;renderTopDiag();$("shareTunnelState").textContent="Megosztási állapot nem olvasható: "+err.message;}
 }
 $("restartCloudflareBtn").addEventListener("click",async()=>{
  const btn=$("restartCloudflareBtn"),state=$("cloudflareActionState");
  if(btn.disabled)return;
- btn.disabled=true;tunnelResetting=true;tunnelDiag="TUNNEL: RESETTING";renderTopDiag();state.textContent="Cloudflare Tunnel leállítása és újraindítása…";
+ btn.disabled=true;tunnelResetting=true;setResetButton(btn,true);tunnelDiag="TUNNEL: RESETTING";renderTopDiag();state.textContent="Cloudflare Tunnel leállítása és újraindítása…";
  try{
   const r=await fetch("/api/share/tunnel/restart",{method:"POST",cache:"no-store"});
   const d=await r.json();if(!r.ok)throw Error(d.detail||d.error||("HTTP "+r.status));
   state.textContent="Tunnel újraindítva · "+(d.process_ids||[]).join(", ")+" · "+d.state;
  }catch(e){state.textContent="Újraindítás sikertelen: "+e.message;}
- finally{btn.disabled=false;tunnelResetting=false;await refreshSharing();}
+ finally{tunnelResetting=false;btn.disabled=false;setResetButton(btn,false);await refreshSharing();renderTopDiag();}
 });
 $("shareToggle").addEventListener("change",async()=>{
  const enabled=$("shareToggle").checked;$("shareToggle").disabled=true;
