@@ -109,7 +109,8 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <summary>Részletek, vendéglink és hozzáférési napló</summary>
 <p class="hint">A vendégfelület külön, korlátozott UI. A teljes admin felület és az admin API-k nem érhetők el a nyilvános linken.</p>
 <div id="shareInfo" class="recommend" role="alert" aria-live="assertive">A külső megosztás ki van kapcsolva. A vendégek tájékoztató oldalt látnak.</div>
-<div class="small">Nyilvános vendéglink: <a id="shareUrl" href="#" target="_blank" rel="noopener">Tunnel indulására vár…</a></div>
+<div class="small"><span id="shareUrlLabel">Nyilvános vendéglink:</span> <a id="shareUrl" href="#" target="_blank" rel="noopener">Tunnel indulására vár…</a></div>
+<div class="small" id="shareUrlHint">A publikus cím ellenőrzése…</div>
 <div class="small" id="shareTunnelState" aria-live="polite">Cloudflare Tunnel állapot ellenőrzése…</div>
 <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px">
  <div class="small" id="cloudflareDiag" style="flex:1;min-width:180px">Named Tunnel diagnosztika betöltése…</div>
@@ -640,6 +641,8 @@ async function refreshSharing(){
   if(s.enabled)shareNotice="";
   if(s.url){$("shareUrl").href=s.url+"/guest";$("shareUrl").textContent=s.url+"/guest";}
   else{$("shareUrl").removeAttribute("href");$("shareUrl").textContent="Tunnel indulására vár…";}
+  $("shareUrlLabel").textContent=s.temporary_url?"Ideiglenes vendéglink:":"Nyilvános vendéglink:";
+  $("shareUrlHint").textContent=s.temporary_url?"A tyhuri.hu egyedi domain aktiválásáig ezt a véletlenszerű Cloudflare címet használd. A cím a Quick Tunnel újraindításakor megváltozhat.":"Az egyedi domain címe használatban van.";
   $("shareTunnelState").textContent=s.tunnel_running
    ?"Cloudflare Tunnel: ONLINE · "+(s.url?"publikus URL elérhető":"URL kiosztása folyamatban")
    :"Cloudflare Tunnel: OFFLINE"+(s.error?" · "+s.error:" · Ellenőrizd a cloudflared telepítését.");

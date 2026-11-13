@@ -216,9 +216,13 @@ def share_settings(request: Request):
     except Exception:
         named = {}
     named_url = ("https://" + named["hostname"]) if named.get("hostname") else ""
+    quick_url = urls[-1] if urls else status["url"]
+    # Prefer the randomized Quick Tunnel while the custom domain is not active.
     return {"enabled": sharing.read_state()["enabled"],
             "tunnel_running": bool(named.get("running") or status["running"]),
-            "url": named_url or (urls[-1] if urls else status["url"]),
+            "url": quick_url or named_url,
+            "quick_url": quick_url,
+            "temporary_url": bool(quick_url),
             "error": named.get("error", status["error"]),
             "tunnel_configured": named.get("configured", False),
             "tunnel_state": named.get("state", "UNKNOWN"),
