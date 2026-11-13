@@ -57,6 +57,21 @@ resource_mode = "normal"
 
 app = FastAPI(title="Storytelling Engine - XTTS")
 app.middleware("http")(sharing.cloudflare_gate)
+
+
+@app.middleware("http")
+async def security_response_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
+    if request.url.path.startswith(("/api/", "/public-api/")):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 class GenerateRequest(BaseModel):
@@ -192,7 +207,7 @@ def guest_characters_page():
     return FileResponse(ROOT / "static" / "guest-characters.html")
 
 def _local_admin_request(request: Request):
-    if request.headers.get("cf-connecting-ip"):
+    if sharing.is_cloudflare_request(request) or not sharing.is_lan_request(request):
         raise HTTPException(403, "Admin controls are LAN-only")
     return True
 
@@ -264,7 +279,7 @@ def public_status():
 def public_story(payload: dict, request: Request):
     if not sharing.read_state()["enabled"]:
         raise HTTPException(503, "A külső megosztás jelenleg ki van kapcsolva.")
-    ip = request.headers.get("cf-connecting-ip", "unknown")
+    ip = sharing.client_ip(request)
     if not sharing.allow_rate(ip, "story", limit=5):
         raise HTTPException(429, "Elérted az óránkénti mesegenerálási korlátot. Próbáld később.")
     uid = guest_user(request)
@@ -281,6 +296,8 @@ def public_audio_check(payload: dict, request: Request):
     if not sharing.read_state()["enabled"]:
         raise HTTPException(503, "A külső megosztás jelenleg ki van kapcsolva.")
     uid = guest_user(request)
+    if not sharing.allow_rate(sharing.client_ip(request), "audio_cache_check", limit=60):
+        raise HTTPException(429, "Too many audio checks. Try again later.")
     req = AudioCacheRequest(text=payload.get("text", ""), language=payload.get("language", "hu"),
                             title=payload.get("title", "mese"), guest_id=uid)
     result = check_audio_cache(req)
@@ -293,7 +310,7 @@ def public_generate(payload: dict, request: Request):
     uid = guest_user(request)
     if not sharing.read_state()["enabled"]:
         raise HTTPException(503, "A külső megosztás jelenleg ki van kapcsolva.")
-    ip = request.headers.get("cf-connecting-ip", "unknown")
+    ip = sharing.client_ip(request)
     if not sharing.allow_rate(ip, "speech", limit=5):
         raise HTTPException(429, "Elérted az óránkénti felolvasási korlátot. Próbáld később.")
     uid = guest_user(request)
@@ -998,7 +1015,7 @@ def guest_user(request: Request):
 @app.post("/public-api/auth/register")
 def guest_register(payload: dict, request: Request):
     if not sharing.read_state()["enabled"]: raise HTTPException(503, "A külső megosztás ki van kapcsolva.")
-    ip=request.headers.get("cf-connecting-ip","unknown")
+    ip=sharing.client_ip(request)
     if not sharing.allow_rate(ip,"register",limit=3): raise HTTPException(429,"Túl sok regisztrációs próbálkozás.")
     email = str(payload.get("email", "")).strip()
     if email:
@@ -1024,7 +1041,7 @@ def guest_register(payload: dict, request: Request):
 @app.post("/public-api/auth/login")
 def guest_login(payload: dict, request: Request):
     if not sharing.read_state()["enabled"]: raise HTTPException(503, "A külső megosztás ki van kapcsolva.")
-    ip=request.headers.get("cf-connecting-ip","unknown")
+    ip=sharing.client_ip(request)
     if not sharing.allow_rate(ip,"login",limit=10): raise HTTPException(429,"Túl sok bejelentkezési próbálkozás.")
     try: uid=guest_accounts.login(str(payload.get("username","")),str(payload.get("password","")))
     except ValueError as exc: raise HTTPException(401,str(exc))
@@ -1046,7 +1063,7 @@ def guest_me(request: Request):
 
 @app.put("/public-api/account/email")
 def guest_set_email(payload: dict, request: Request):
-    ip = request.headers.get("cf-connecting-ip", "unknown")
+    ip = sharing.client_ip(request)
     if not sharing.allow_rate(ip, "set_account_email", limit=5):
         raise HTTPException(429, "Too many email changes. Try again later.")
     uid = guest_user(request)
@@ -1064,7 +1081,7 @@ def guest_set_email(payload: dict, request: Request):
 
 @app.post("/public-api/account/email/resend")
 def guest_resend_verification(request: Request):
-    ip = request.headers.get("cf-connecting-ip", "unknown")
+    ip = sharing.client_ip(request)
     if not sharing.allow_rate(ip, "resend_email_verification", limit=3):
         raise HTTPException(429, "Too many requests. Try again later.")
     uid = guest_user(request)
@@ -1082,14 +1099,16 @@ def guest_resend_verification(request: Request):
     return {"ok":True,"verification_sent":True}
 
 @app.post("/public-api/auth/verify-email")
-def guest_verify_email(payload: dict):
+def guest_verify_email(payload: dict, request: Request):
+    if not sharing.allow_rate(sharing.client_ip(request), "verify_email", limit=10):
+        raise HTTPException(429, "Too many attempts. Try again later.")
     if not guest_accounts.verify_email(str(payload.get("token", ""))):
         raise HTTPException(400, "The verification link is invalid or expired.")
     return {"ok":True}
 
 @app.post("/public-api/auth/forgot-password")
 def guest_forgot_password(payload: dict, request: Request):
-    ip = request.headers.get("cf-connecting-ip", "unknown")
+    ip = sharing.client_ip(request)
     if not sharing.allow_rate(ip, "forgot_password", limit=3):
         raise HTTPException(429, "Too many attempts. Try again later.")
     try:
@@ -1105,7 +1124,9 @@ def guest_forgot_password(payload: dict, request: Request):
     return {"ok":True,"message":"If a verified account exists for that address, a password reset email has been sent."}
 
 @app.post("/public-api/auth/reset-password")
-def guest_reset_password(payload: dict):
+def guest_reset_password(payload: dict, request: Request):
+    if not sharing.allow_rate(sharing.client_ip(request), "reset_password", limit=5):
+        raise HTTPException(429, "Too many attempts. Try again later.")
     try:
         ok = guest_accounts.reset_password(str(payload.get("token", "")), str(payload.get("password", "")))
     except ValueError as exc:
@@ -1117,6 +1138,8 @@ def guest_reset_password(payload: dict):
 @app.post("/public-api/voice")
 async def guest_upload_voice(request: Request, file: UploadFile = File(...)):
     uid=guest_user(request)
+    if not sharing.allow_rate(sharing.client_ip(request), "voice_upload", limit=3):
+        raise HTTPException(429, "Too many voice uploads. Try again later.")
     raw=await file.read()
     if len(raw)<5000 or len(raw)>25*1024*1024: raise HTTPException(400,"A hangminta 5 KB és 25 MB közötti legyen.")
     suffix=Path(file.filename or "recording.webm").suffix.lower()
@@ -1141,6 +1164,8 @@ async def guest_upload_voice(request: Request, file: UploadFile = File(...)):
 @app.post("/public-api/stories")
 def guest_save_story(payload: dict, request: Request):
     uid=guest_user(request)
+    if not sharing.allow_rate(sharing.client_ip(request), "save_story", limit=30):
+        raise HTTPException(429, "Too many saved stories. Try again later.")
     body=str(payload.get("body","")).strip()
     if len(body)<2 or len(body)>12000: raise HTTPException(400,"Érvénytelen meseszöveg.")
     sid=guest_accounts.add_story(uid,str(payload.get("title","Mese"),)[:180],body,payload.get("audio_filename"))

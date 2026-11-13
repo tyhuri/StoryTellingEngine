@@ -1,4 +1,4 @@
-import json, os, threading, time
+import json, os, threading, time, ipaddress
 from pathlib import Path
 from collections import deque
 from starlette.responses import HTMLResponse, JSONResponse, FileResponse
@@ -10,11 +10,53 @@ LOCK = threading.RLock()
 TUNNEL = {"process": None, "url": "", "error": "", "started": False}
 _last_attempt = {}
 _rate_windows = {}
+_rate_last_prune = 0.0
+
+def client_ip(request):
+    """Use Cloudflare's client IP only when the TCP peer is the local tunnel proxy."""
+    peer = request.client.host if request.client else ""
+    forwarded = request.headers.get("cf-connecting-ip", "").strip()
+    if peer in ("127.0.0.1", "::1") and forwarded:
+        return forwarded[:64]
+    return (peer or "unknown")[:64]
+
+
+def is_cloudflare_request(request):
+    """A forwarded header is trusted only from the local cloudflared process."""
+    peer = request.client.host if request.client else ""
+    return peer in ("127.0.0.1", "::1") and bool(request.headers.get("cf-connecting-ip"))
+
+
+def is_lan_request(request):
+    """Allow local and private-network clients, but reject direct public Internet peers."""
+    peer = request.client.host if request.client else ""
+    try:
+        address = ipaddress.ip_address(peer)
+        if getattr(address, "ipv4_mapped", None):
+            address = address.ipv4_mapped
+        return address.is_loopback or address.is_private
+    except ValueError:
+        return False
+
 
 def allow_rate(ip, action, limit=5, window_seconds=3600):
+    global _rate_last_prune
     now = time.time()
-    key = (ip or "unknown", action)
+    key = (str(ip or "unknown")[:64], str(action)[:64])
     with LOCK:
+        # Periodically remove expired buckets so changing source IPs cannot grow
+        # this in-memory limiter without bound.
+        if now - _rate_last_prune > 300:
+            for old_key, stamps in list(_rate_windows.items()):
+                fresh = [stamp for stamp in stamps if now - stamp < window_seconds]
+                if fresh:
+                    _rate_windows[old_key] = fresh
+                else:
+                    _rate_windows.pop(old_key, None)
+            _rate_last_prune = now
+        if key not in _rate_windows and len(_rate_windows) >= 10000:
+            oldest = min(_rate_windows, key=lambda item: max(_rate_windows[item], default=0))
+            _rate_windows.pop(oldest, None)
         recent = [stamp for stamp in _rate_windows.get(key, []) if now - stamp < window_seconds]
         if len(recent) >= limit:
             _rate_windows[key] = recent
@@ -39,12 +81,19 @@ def write_state(enabled):
 
 def record_attempt(ip, path):
     now = time.time()
-    key = (ip, path)
+    key = (str(ip or "unknown")[:64], str(path or "")[:120])
     with LOCK:
         if now - _last_attempt.get(key, 0) < 3:
             return
+        if len(_last_attempt) >= 10000:
+            for old_key, stamp in list(_last_attempt.items()):
+                if now - stamp > 3600:
+                    _last_attempt.pop(old_key, None)
+            if len(_last_attempt) >= 10000:
+                oldest = min(_last_attempt, key=_last_attempt.get)
+                _last_attempt.pop(oldest, None)
         _last_attempt[key] = now
-        EVENTS.appendleft({"time": now, "ip": ip or "unknown", "path": path[:120]})
+        EVENTS.appendleft({"time": now, "ip": key[0], "path": key[1]})
 
 def get_events():
     with LOCK:
@@ -67,6 +116,16 @@ def start_tunnel(executable):
         p = TUNNEL.get("process")
         if p and p.poll() is None:
             return
+        # A previous app instance may have left its Quick Tunnel child alive.
+        # Replace only Quick Tunnels targeting this app; never touch the named tunnel.
+        if os.name == "nt":
+            try:
+                import subprocess
+                cleanup = "$p=Get-CimInstance Win32_Process -Filter \"name='cloudflared.exe'\" | Where-Object { $_.CommandLine -like '*--url*http://127.0.0.1:8787*' }; $p | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
+                subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", cleanup],
+                               capture_output=True, timeout=8, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except Exception:
+                pass
         TUNNEL["url"] = ""
         TUNNEL["error"] = ""
         config = ROOT / "data" / "quick-tunnel.yml"
@@ -90,15 +149,18 @@ def start_tunnel(executable):
 
 async def cloudflare_gate(request, call_next):
     # Cloudflare Tunnel supplies CF-Connecting-IP; ordinary LAN requests do not.
-    external = bool(request.headers.get("cf-connecting-ip"))
+    external = is_cloudflare_request(request)
     path = request.url.path
+    if not external and not is_lan_request(request):
+        record_attempt(client_ip(request), path)
+        return JSONResponse({"detail": "Not found"}, status_code=404)
     if external:
         allowed = path in ("/", "/guest", "/guest/characters", "/public-api/characters", "/public-api/status", "/public-api/story", "/public-api/audio-cache/check", "/public-api/generate", "/public-api/auth/register", "/public-api/auth/login", "/public-api/auth/logout", "/public-api/auth/verify-email", "/public-api/auth/forgot-password", "/public-api/auth/reset-password", "/public-api/account/email", "/public-api/account/email/resend", "/public-api/me", "/public-api/voice", "/public-api/stories") or path.startswith("/public-api/audio/") or path.startswith("/public-api/audio-download/") or path.startswith("/public-api/stories/") or path.startswith("/public-api/characters/")
         if not allowed:
-            record_attempt(request.headers.get("cf-connecting-ip"), path)
+            record_attempt(client_ip(request), path)
             return JSONResponse({"detail": "Not found"}, status_code=404)
         if not read_state()["enabled"]:
-            record_attempt(request.headers.get("cf-connecting-ip"), path)
+            record_attempt(client_ip(request), path)
             if path == "/guest":
                 html = (ROOT / "static" / "guest.html").read_text(encoding="utf-8")
                 html = html.replace("%%SHARE_DISABLED%%", "true")

@@ -37,6 +37,7 @@ checkpoints/
 *.bin
 
 # Logs, temporary files, backups and local diagnostics
+logs/
 *.log
 *.before-*
 *.bak

@@ -87,8 +87,61 @@ The admin application's **Megosztás** page reports the Windows
 `cloudflared.exe` process IDs, the last task result and configured hostname.
 Use **Tunnel újraindítása** there to stop and start the named-tunnel task.
 The restart endpoint is local-admin-only; it does not expose tunnel controls
-through the public guest interface. The application intentionally does not
-spawn a second Quick Tunnel when a named tunnel config exists.
+through the public guest interface. The application intentionally keeps the
+named tunnel separate from its temporary Quick Tunnel fallback.
+
+## Security checks
+
+Run a read-only security posture check from PowerShell:
+
+    .\security-audit.ps1
+
+The application adds no-sniff, anti-framing and no-referrer response headers,
+disables API response caching, trusts Cloudflare's client-IP header only when
+the TCP peer is the local tunnel proxy, and applies bounded rate limits to
+public authentication, recovery, upload and generation endpoints. Rate-limit
+state is in memory and resets when the app restarts. Direct public-Internet
+peers are rejected; a forwarded Cloudflare client-IP header is trusted only
+when the connection itself comes from the local tunnel proxy.
+
+Admin routes remain trusted-LAN-only, not password-authenticated. Keep the
+Windows host and LAN on a trusted network; do not forward ports 8787, 8766 or
+8770 from the Internet. Public guests should use the Cloudflare sharing URL.
+The Rocky dashboard is loopback-only on 8766; its phone companion uses HTTPS
+on 8770 and its own local certificate.
+
+## Automatic monitoring and recovery
+
+Install the per-user health monitor:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-monitoring.ps1
+
+It runs at sign-in and every five minutes. It logs StoryTellingEngine, the
+named Cloudflare tunnel, Rocky dashboard and Rocky phone companion health to
+`logs/monitor.log`. If StoryTellingEngine is down and port 8787 is free, it
+starts it using the project virtual environment. If its health endpoint stays
+unresponsive for three checks, it restarts only a process whose command line
+matches this application's Uvicorn entry point. Unknown port owners are never
+terminated. The existing named-tunnel scheduled task is started if needed.
+Rocky is monitored but not restarted, to avoid duplicating its independent
+launch flows.
+
+The monitor is installed for the current Windows user and runs only while that
+user is signed in. Remove it with:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\uninstall-monitoring.ps1
+
+Optional Android push alerts use ntfy. Add a private topic to the local
+`.env` file (never commit it):
+
+    NTFY_TOPIC=your-private-topic
+    NTFY_SERVER=https://ntfy.sh
+
+Subscribe to the same topic in the ntfy Android app. Alerts are sent only when
+a service changes between healthy and failed states, including recovery; no
+topic means monitoring remains local-only and writes to the log.
+
+Monitor state and logs are local diagnostics and are excluded from Git.
 
 ## Local backup and recovery
 
