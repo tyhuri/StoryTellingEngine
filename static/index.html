@@ -31,7 +31,7 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 /* Responsive mobile layout */
 .mobile-nav{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0 10px;margin:0 0 8px}
 .mobile-nav::-webkit-scrollbar{display:none}
-.mobile-nav a{flex:0 0 auto;text-decoration:none;color:#dce7f8;background:#202b40;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:600}
+.mobile-nav .nav-label{flex:0 0 100%;font-size:10px;letter-spacing:.09em;color:var(--muted);padding:7px 3px 0}.mobile-nav a{flex:0 0 auto;text-decoration:none;color:#dce7f8;background:#202b40;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:600}
 .mobile-nav a:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:640px){
  body{background:linear-gradient(180deg,#182238 0,#10131c 250px);font-size:16px}
@@ -90,55 +90,20 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 @media(min-width:1120px){
  main{margin-left:max(calc((100vw - 1080px)/2 + 215px),235px);margin-right:auto}
  .mobile-nav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:112px;width:190px;max-height:calc(100vh - 136px);overflow-y:auto;flex-direction:column;align-items:stretch;padding:0 6px 0 0;margin:0}
- .mobile-nav a{width:100%;white-space:normal;border-radius:10px}
+ .mobile-nav .nav-label{padding:13px 3px 3px}.mobile-nav a{width:100%;white-space:normal;border-radius:10px}
 }
 </style></head>
 <body><main>
 <header class="top"><div><h1>Storytime</h1><div class="sub">Mesegenerálás · saját hang · helyi XTTS-v2</div></div><div class="diagGroup"><div class="status" id="status" role="status" aria-live="polite">CONNECTING TO ENGINE...</div><button id="recoverBtn" class="secondary recoverBtn" type="button" title="Kapcsolatok és modellek helyreállítása">↻ Helyreállítás</button><div id="recoveryState" class="small" aria-live="polite"></div></div></header>
-<section class="card" id="sharingCard" data-page="sharing">
-<h2>Külső megosztás · Cloudflare Tunnel</h2>
-<div class="row" style="align-items:center"><label class="aspect" style="flex:1"><input id="shareToggle" type="checkbox"> Külső vendég-hozzáférés engedélyezése</label><span class="tag" id="shareState">ELLENŐRZÉS…</span></div>
-<details id="sharingDetails" class="profile-settings">
-<summary>Részletek, vendéglink és hozzáférési napló</summary>
-<p class="hint">A vendégfelület külön, korlátozott UI. A teljes admin felület és az admin API-k nem érhetők el a nyilvános linken.</p>
-<div id="shareInfo" class="recommend" role="alert" aria-live="assertive">A külső megosztás ki van kapcsolva. A vendégek tájékoztató oldalt látnak.</div>
-<div class="small">Nyilvános vendéglink: <a id="shareUrl" href="#" target="_blank" rel="noopener">Tunnel indulására vár…</a></div>
-<div class="small" id="shareTunnelState" aria-live="polite">Cloudflare Tunnel állapot ellenőrzése…</div>
-<h3 style="font-size:14px;margin:16px 0 6px">Külső hozzáférési próbálkozások</h3>
-<div class="tableWrap" id="shareEvents">Még nincs rögzített próbálkozás.</div>
-</details>
-</section>
-<nav class="mobile-nav" aria-label="Gyors navigáció">
-<a href="#page-planner">Meseírás</a><a href="/characters">Karakterek</a><a href="#page-editor">Felolvasás</a><a href="#page-library">Könyvtár</a><a href="#page-voice">Hangprofilok</a><a href="#page-storage">Tárhely</a><a href="#page-sharing">Megosztás</a><a href="/admin/users">Felhasználók</a>
+
+<nav class="mobile-nav" aria-label="Admin navigáció">
+<span class="nav-label">ALKOTÁS</span><a href="#page-planner">Meseírás</a><a href="/characters">Karakterek</a>
+<span class="nav-label">HANG</span><a href="#page-voice">Hangprofilok</a><a href="#page-editor">Felolvasás</a>
+<span class="nav-label">KÖNYVTÁR</span><a href="#page-library">Mentett mesék</a>
+<span class="nav-label">ADMIN</span><a href="/admin/users">Felhasználók</a><a href="#page-sharing">Megosztás</a><a href="#page-storage">Tárhely</a>
 </nav>
-
-<section class="card" id="voiceCard" data-page="voice">
-<h2>1 · Hangprofil</h2>
-<label for="voiceProfile">Aktív hangprofil</label>
-<select id="voiceProfile"><option value="">Hangprofilok betöltése…</option></select>
-<details class="profile-settings">
-<summary>Hangprofilok kezelése · új profil, átnevezés vagy törlés</summary>
-<p class="hint">A hangminták ezen a PC-n maradnak. Készíts 30–60 másodperces, tiszta felvételt csendes helyen, természetes hangon. Ne suttogj, ne színészkedj, és tartsd a mikrofont kb. 15–20 cm-re.</p>
-<div class="recommend"><strong>Felolvasandó mintaszöveg</strong><p id="voiceSampleText">Jó estét! Most egy rövid hangmintát készítek a saját hangomról. Kényelmesen ülök, és természetes tempóban beszélek. Nem sietek, minden szót tisztán ejtek ki.\n\nA kiskert végében egy öreg diófa állt. Reggelente madarak énekeltek az ágai között, délután pedig a levelek halkan susogtak a szélben. Egy nap egy apró sün baktatott elő a bokrok alól. Megállt, körülnézett, majd óvatosan továbbindult a puha avaron.\n\nKint lassan este lett. Az ég alján narancssárga fény derengett, az első csillagok pedig sorra felragyogtak. A ház ablakából meleg fény szűrődött ki. Minden elcsendesedett, és a kertet betöltötte a nyugodt éjszaka.\n\nMost egy kicsit halkabban beszélek, aztán ismét visszatérek a megszokott hangerőmhöz. A hangom természetes, nyugodt és jól érthető. Ez a felvétel segít megőrizni a beszédem jellegzetes hangzását.</p></div>
-<div class="row" style="margin-top:10px"><button id="recordVoiceBtn" type="button">Felvétel indítása</button><button id="stopRecordBtn" class="secondary" type="button" disabled>Felvétel leállítása</button></div>
-<div class="small" id="recordState" aria-live="polite">A felvételhez engedélyezd a mikrofon használatát. HTTPS-en vagy localhoston működik.</div>
-<audio id="recordPreview" controls hidden style="width:100%"></audio>
-<div class="row">
- <div><label for="voiceName">Profil neve / új hang neve</label><input id="voiceName" type="text" maxlength="40" value="Apa" placeholder="Pl. Apa, Anya, Nagyi"></div>
- <div style="display:flex;align-items:end"><button id="renameVoiceBtn" class="secondary" type="button">Átnevezés</button></div>
-</div>
-<div class="row" style="margin-top:8px">
- <button id="deleteVoiceBtn" class="secondary" type="button">Profil törlése</button>
-</div>
-<label for="voiceFile">Új hangminta hozzáadása (M4A, MP3, WAV, AAC, OGG)</label><input id="voiceFile" type="file" accept="audio/*"><div class="small" id="voiceFileName">Nincs kiválasztott fájl.</div>
-<div class="row" style="margin-top:12px"><button id="uploadBtn">Új hangprofil mentése</button></div>
-<div id="voiceState">Hangprofilok betöltése…</div><div id="uploadMessage" class="small" aria-live="polite"></div>
-<p class="small">A felvétel ezen a PC-n marad, nem kerül felhőbe.</p>
-</details>
-</section>
-
 <section class="card" id="plannerCard" data-page="planner">
-<h2>2 · A mese megtervezése</h2>
+<h2>A mese megtervezése</h2>
 <p class="hint">Állítsd be a mese világát. A generátor ezekből teljes, felolvasható történetet ír.</p>
 <label for="theme">Téma / kiinduló ötlet</label>
 <input id="theme" type="text" maxlength="180" value="Luna - a 3 éves kislány - és a pici holdmanó kalandja" placeholder="Pl. egy robot, aki barátot keres; kirándulás a Holdra…">
@@ -175,9 +140,32 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <div class="actions"><button id="storyBtn">Mese megírása</button></div>
 <div id="message" aria-live="polite"></div>
 </section>
-
+<section class="card" id="voiceCard" data-page="voice">
+<h2>Hangprofilok</h2>
+<label for="voiceProfile">Aktív hangprofil</label>
+<select id="voiceProfile"><option value="">Hangprofilok betöltése…</option></select>
+<details class="profile-settings">
+<summary>Hangprofilok kezelése · új profil, átnevezés vagy törlés</summary>
+<p class="hint">A hangminták ezen a PC-n maradnak. Készíts 30–60 másodperces, tiszta felvételt csendes helyen, természetes hangon. Ne suttogj, ne színészkedj, és tartsd a mikrofont kb. 15–20 cm-re.</p>
+<div class="recommend"><strong>Felolvasandó mintaszöveg</strong><p id="voiceSampleText">Jó estét! Most egy rövid hangmintát készítek a saját hangomról. Kényelmesen ülök, és természetes tempóban beszélek. Nem sietek, minden szót tisztán ejtek ki.\n\nA kiskert végében egy öreg diófa állt. Reggelente madarak énekeltek az ágai között, délután pedig a levelek halkan susogtak a szélben. Egy nap egy apró sün baktatott elő a bokrok alól. Megállt, körülnézett, majd óvatosan továbbindult a puha avaron.\n\nKint lassan este lett. Az ég alján narancssárga fény derengett, az első csillagok pedig sorra felragyogtak. A ház ablakából meleg fény szűrődött ki. Minden elcsendesedett, és a kertet betöltötte a nyugodt éjszaka.\n\nMost egy kicsit halkabban beszélek, aztán ismét visszatérek a megszokott hangerőmhöz. A hangom természetes, nyugodt és jól érthető. Ez a felvétel segít megőrizni a beszédem jellegzetes hangzását.</p></div>
+<div class="row" style="margin-top:10px"><button id="recordVoiceBtn" type="button">Felvétel indítása</button><button id="stopRecordBtn" class="secondary" type="button" disabled>Felvétel leállítása</button></div>
+<div class="small" id="recordState" aria-live="polite">A felvételhez engedélyezd a mikrofon használatát. HTTPS-en vagy localhoston működik.</div>
+<audio id="recordPreview" controls hidden style="width:100%"></audio>
+<div class="row">
+ <div><label for="voiceName">Profil neve / új hang neve</label><input id="voiceName" type="text" maxlength="40" value="Apa" placeholder="Pl. Apa, Anya, Nagyi"></div>
+ <div style="display:flex;align-items:end"><button id="renameVoiceBtn" class="secondary" type="button">Átnevezés</button></div>
+</div>
+<div class="row" style="margin-top:8px">
+ <button id="deleteVoiceBtn" class="secondary" type="button">Profil törlése</button>
+</div>
+<label for="voiceFile">Új hangminta hozzáadása (M4A, MP3, WAV, AAC, OGG)</label><input id="voiceFile" type="file" accept="audio/*"><div class="small" id="voiceFileName">Nincs kiválasztott fájl.</div>
+<div class="row" style="margin-top:12px"><button id="uploadBtn">Új hangprofil mentése</button></div>
+<div id="voiceState">Hangprofilok betöltése…</div><div id="uploadMessage" class="small" aria-live="polite"></div>
+<p class="small">A felvétel ezen a PC-n marad, nem kerül felhőbe.</p>
+</details>
+</section>
 <section class="card" id="editorCard" data-page="editor">
-<h2>3 · Mese és felolvasás</h2>
+<h2>Mese és felolvasás</h2>
 <p class="hint">A generált mesét szabadon szerkesztheted. Ha elkészült, olvastasd fel a saját hangodon.</p>
 <label for="story">Meseszöveg</label><textarea id="story" maxlength="12000" placeholder="A mese itt jelenik meg… vagy írd be / szerkeszd kézzel."></textarea>
 <div class="small" id="count">0 / 12 000 karakter</div>
@@ -186,7 +174,7 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <div id="work" class="work" role="status" aria-live="polite"><div class="spinner"></div><div style="flex:1"><div class="workText" id="workText">Feldolgozás folyamatban…</div><div class="progressTrack"><div class="progressBar"></div></div></div></div><div id="output"><audio id="player" controls></audio><a id="audioDownload" class="small" hidden>Hangfájl letöltése (.wav)</a></div>
 </section>
 <section class="card" id="libraryCard" data-page="library">
-<h2>4 · Mentett mesék</h2>
+<h2>Mentett mesék</h2>
 <p class="hint">A szerkesztőben lévő mese automatikusan megmarad ezen a böngészőn. A fontos történeteket külön is elmentheted, címkékkel és szűrőkkel.</p>
 <div class="actions">
 <button id="saveStoryBtn">Aktuális mese mentése</button>
@@ -202,8 +190,21 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <select id="filterIntensity"><option value="">Minden szint</option><option value="1">1 · Nagyon nyugodt</option><option value="2">2 · Enyhén kalandos</option><option value="3">3 · Közepesen izgalmas</option><option value="4">4 · Izgalmasabb kaland</option><option value="5">5 · Kifejezetten kalandos</option></select>
 <div id="storyLibrary" style="margin-top:14px"></div>
 </section>
+<section class="card" id="sharingCard" data-page="sharing">
+<h2>Külső megosztás · Cloudflare Tunnel</h2>
+<div class="row" style="align-items:center"><label class="aspect" style="flex:1"><input id="shareToggle" type="checkbox"> Külső vendég-hozzáférés engedélyezése</label><span class="tag" id="shareState">ELLENŐRZÉS…</span></div>
+<details id="sharingDetails" class="profile-settings">
+<summary>Részletek, vendéglink és hozzáférési napló</summary>
+<p class="hint">A vendégfelület külön, korlátozott UI. A teljes admin felület és az admin API-k nem érhetők el a nyilvános linken.</p>
+<div id="shareInfo" class="recommend" role="alert" aria-live="assertive">A külső megosztás ki van kapcsolva. A vendégek tájékoztató oldalt látnak.</div>
+<div class="small">Nyilvános vendéglink: <a id="shareUrl" href="#" target="_blank" rel="noopener">Tunnel indulására vár…</a></div>
+<div class="small" id="shareTunnelState" aria-live="polite">Cloudflare Tunnel állapot ellenőrzése…</div>
+<h3 style="font-size:14px;margin:16px 0 6px">Külső hozzáférési próbálkozások</h3>
+<div class="tableWrap" id="shareEvents">Még nincs rögzített próbálkozás.</div>
+</details>
+</section>
 <section class="card" id="storageCard" data-page="storage">
-<h2>5 · Tárhelykezelés</h2>
+<h2>Tárhelykezelés</h2>
 <p class="hint">A PC-n tárolt generált WAV-fájlok áttekintése és törlése. A mentett mesék, a piszkozat és a saját hangmintád nem törölhető innen.</p>
 <div id="storageSummary" class="small">Tárhelyadatok betöltése…</div>
 <div class="actions">
@@ -214,6 +215,15 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <div id="storageFiles" style="margin-top:12px"></div>
 <div id="storageMessage" class="small" aria-live="polite"></div>
 </section>
+
+
+
+
+
+
+
+
+
 <footer class="small">Prototype · A történet a helyi Ollama modellen készül. A hanggenerálás ezen a PC-n fut.</footer>
 </main>
 <script>
