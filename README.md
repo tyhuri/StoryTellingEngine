@@ -1,37 +1,43 @@
-# StoryTellingEngine
+﻿# StoryTellingEngine
 
-An AI-powered storytelling platform for creating personalized stories and bringing them to life with character-driven narration and reusable voice profiles.
+A local-first storytelling web application with Gemini-based story generation, XTTS-v2 speech synthesis, reusable voice profiles, character libraries, guest accounts, and a mobile-friendly browser interface.
 
-## Project overview
+## Features
+- Admin and registered guest workspaces
+- Separate character libraries for the administrator and each guest account
+- Story generation with selectable characters and configurable generation options
+- XTTS-v2 speech generation and playback
+- Saved stories and reusable voice profiles
+- LAN access from phones and other devices on the trusted home network
+- Optional external guest access through the configured sharing/tunnel layer
 
-StoryTellingEngine is being developed as a modular storytelling ecosystem. It combines AI-assisted story generation, character and story continuity, and multi-voice text-to-speech in a responsive web application. It is also designed to integrate with **Rocky**, an external AI companion.
+## Requirements
+- Windows 10/11
+- Python 3.11
+- NVIDIA GPU recommended for local XTTS-v2 inference
+- Gemini API credentials for cloud story generation
+- Optional Cloudflare Tunnel configuration for external guest access
 
-## Planned capabilities
+## Setup
+1. Clone this repository.
+2. Run .\setup.ps1 in PowerShell.
+3. Configure local secrets and settings in .env as required by the application.
+4. Run .\start.ps1.
+5. Open http://localhost:8787 on the host PC, or use the host's LAN IP from another device on the same network.
 
-- AI story generation with Google Gemini and configurable local-model fallback.
-- Up to five custom characters per story.
-- Persistent character profiles and story context for narrative continuity.
-- Multi-voice narration and reusable voice profiles.
-- Voice recording and voice cloning workflows using XTTS.
-- Separate story-generation and audio-playback controls.
-- Guest accounts with private story libraries, plus a separate administrator interface.
-- Story and audio saving and export.
-- Responsive, mobile-friendly interface with modular feature pages.
-- Provider status, diagnostics, fallback visibility, and service controls.
-- Integration hooks for Rocky and future hardware or AI services.
+Do not expose the application directly to the public internet. Use the supported sharing/tunnel configuration and keep authentication enabled.
 
-## Architecture and development
+## Runtime data and secrets
+The following are intentionally excluded from Git:
+- .env and credentials
+- data/ including guest accounts, saved stories, voice profiles, recordings and generated audio
+- Python virtual environments and caches
+- Downloaded AI model weights
+- Logs, temporary files and local backups
 
-The project is intended to remain modular, provider-agnostic where practical, and easy to extend. Features should be separated into clear components and services, with guest and administrator permissions enforced independently.
+Back up data/ separately. It contains user content and account data and should not be committed to a source repository.
 
-The implementation is evolving. Specific installation steps, dependencies, configuration variables, and deployment instructions will be documented here as the application structure stabilizes.
+## Model licensing
+Review the applicable licenses and terms for XTTS-v2, PyTorch, Gemini and any other model or API used before deployment or distribution.
 
-## Project status
-
-Active development. Features listed above describe the project direction and may not all be available in every revision.
-
-## License
-
-Copyright (c) 2026 tyhuri. All rights reserved.
-
-This repository is provided for private development. No permission is granted to use, copy, modify, publish, distribute, sublicense, or sell any part of the software without prior written permission from the copyright holder. See [LICENSE](LICENSE).
+[executed on device: DESKTOP-8R8F2QC (2f3a2701-f849-4861-bbe4-270bdf22fdda)]
