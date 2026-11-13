@@ -92,6 +92,7 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
  .mobile-nav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:112px;width:190px;max-height:calc(100vh - 136px);overflow-y:auto;flex-direction:column;align-items:stretch;padding:0 6px 0 0;margin:0}
  .mobile-nav .nav-label{padding:13px 3px 3px}.mobile-nav a{width:100%;white-space:normal;border-radius:10px}
 }
+@media(max-width:1119px){.mobile-nav .nav-label,.guestNav .nav-label{display:none}}
 </style></head>
 <body><main>
 <header class="top"><div><h1>Storytime</h1><div class="sub">Mesegenerálás · saját hang · helyi XTTS-v2</div></div><div class="diagGroup"><div class="status" id="status" role="status" aria-live="polite">CONNECTING TO ENGINE...</div><button id="recoverBtn" class="secondary recoverBtn" type="button" title="Kapcsolatok és modellek helyreállítása">↻ Helyreállítás</button><div id="recoveryState" class="small" aria-live="polite"></div></div></header>
