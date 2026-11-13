@@ -158,6 +158,12 @@ def set_resource_mode(payload: dict, request: Request):
 def home():
     return FileResponse(ROOT / "static" / "index.html")
 
+@app.get("/admin/users")
+@app.get("/users")
+def admin_users_page(request: Request):
+    _local_admin_request(request)
+    return FileResponse(ROOT / "static" / "admin-users.html")
+
 @app.get("/characters")
 def admin_characters_page(request: Request):
     _local_admin_request(request)
@@ -904,6 +910,35 @@ def public_save_character(payload: dict, request: Request):
 def public_delete_character(character_id: str, request: Request):
     if not guest_accounts.delete_character(guest_user(request),character_id): raise HTTPException(404,"A karakter nem található.")
     return {"ok":True}
+
+
+@app.get("/api/admin/users")
+def admin_list_users(request: Request):
+    _local_admin_request(request)
+    return {"users": guest_accounts.admin_list_users()}
+
+@app.patch("/api/admin/users/{user_id}")
+def admin_update_user(user_id: str, payload: dict, request: Request):
+    _local_admin_request(request)
+    action = str(payload.get("action", ""))
+    if action == "disable":
+        ok = guest_accounts.set_user_active(user_id, False)
+    elif action == "enable":
+        ok = guest_accounts.set_user_active(user_id, True)
+    elif action == "revoke_sessions":
+        ok = guest_accounts.revoke_user_sessions(user_id)
+    else:
+        raise HTTPException(400, "Ismeretlen művelet.")
+    if not ok:
+        raise HTTPException(404, "A felhasználó nem található.")
+    return {"ok": True, "action": action}
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: str, request: Request):
+    _local_admin_request(request)
+    if not guest_accounts.delete_user(user_id):
+        raise HTTPException(404, "A felhasználó nem található.")
+    return {"ok": True}
 
 # Guest accounts: isolated credentials, stories and voice samples.
 def guest_user(request: Request):

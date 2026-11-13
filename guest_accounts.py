@@ -17,6 +17,9 @@ def db():
     CREATE TABLE IF NOT EXISTS characters(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL, personality TEXT NOT NULL, appearance TEXT NOT NULL, role TEXT NOT NULL, created REAL NOT NULL, updated REAL NOT NULL);
     CREATE TABLE IF NOT EXISTS audio_files(user_id TEXT NOT NULL, filename TEXT NOT NULL, created REAL NOT NULL, PRIMARY KEY(user_id,filename));
     """)
+    columns = {row["name"] for row in con.execute("PRAGMA table_info(users)").fetchall()}
+    if "active" not in columns:
+        con.execute("ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
     return con
 
 def _hash_password(password, salt):
@@ -32,7 +35,7 @@ def register(username, password):
     uid = uuid.uuid4().hex
     con = db()
     try:
-        con.execute("INSERT INTO users VALUES(?,?,?,?,?)", (uid, username, salt, _hash_password(password, salt), time.time()))
+        con.execute("INSERT INTO users(id,username,salt,password_hash,created) VALUES(?,?,?,?,?)", (uid, username, salt, _hash_password(password, salt), time.time()))
         con.commit()
     except sqlite3.IntegrityError:
         raise ValueError("Ez a felhasználónév már foglalt.")
@@ -42,7 +45,7 @@ def register(username, password):
 
 def login(username, password):
     con = db()
-    row = con.execute("SELECT * FROM users WHERE username=?", (username.strip(),)).fetchone()
+    row = con.execute("SELECT * FROM users WHERE username=? AND active=1", (username.strip(),)).fetchone()
     con.close()
     if not row or not hmac.compare_digest(_hash_password(password, row["salt"]), row["password_hash"]):
         raise ValueError("Hibás felhasználónév vagy jelszó.")
@@ -120,3 +123,52 @@ def save_character(user_id, data, character_id=None):
 
 def delete_character(user_id, character_id):
     con=db(); cur=con.execute("DELETE FROM characters WHERE id=? AND user_id=?",(character_id,user_id)); con.commit(); con.close(); return cur.rowcount>0
+
+
+def admin_list_users():
+    con = db()
+    rows = con.execute("""
+        SELECT u.id, u.username, u.created, u.active,
+          (SELECT COUNT(*) FROM stories s WHERE s.user_id=u.id) AS story_count,
+          (SELECT COUNT(*) FROM characters c WHERE c.user_id=u.id) AS character_count,
+          (SELECT COUNT(*) FROM audio_files a WHERE a.user_id=u.id) AS audio_count,
+          (SELECT COUNT(*) FROM sessions x WHERE x.user_id=u.id AND x.expires>?) AS session_count
+        FROM users u ORDER BY u.created DESC
+    """, (time.time(),)).fetchall()
+    con.close()
+    return [dict(r) for r in rows]
+
+def set_user_active(user_id, active):
+    con = db()
+    cur = con.execute("UPDATE users SET active=? WHERE id=?", (1 if active else 0, user_id))
+    if not active:
+        con.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+    con.commit()
+    con.close()
+    return cur.rowcount > 0
+
+def revoke_user_sessions(user_id):
+    con = db()
+    exists = con.execute("SELECT 1 FROM users WHERE id=?", (user_id,)).fetchone()
+    if exists:
+        con.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+        con.commit()
+    con.close()
+    return bool(exists)
+
+def delete_user(user_id):
+    con = db()
+    exists = con.execute("SELECT 1 FROM users WHERE id=?", (user_id,)).fetchone()
+    if not exists:
+        con.close()
+        return False
+    con.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+    con.execute("DELETE FROM stories WHERE user_id=?", (user_id,))
+    con.execute("DELETE FROM characters WHERE user_id=?", (user_id,))
+    con.execute("DELETE FROM audio_files WHERE user_id=?", (user_id,))
+    con.execute("DELETE FROM users WHERE id=?", (user_id,))
+    con.commit()
+    con.close()
+    import shutil
+    shutil.rmtree(USERS_DIR / user_id, ignore_errors=True)
+    return True
