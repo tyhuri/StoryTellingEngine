@@ -1,0 +1,48 @@
+﻿# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime data and personal content
+data/
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.flac
+*.webm
+*.sqlite
+*.sqlite3
+*.db
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Model weights and generated artifacts
+models/
+checkpoints/
+*.safetensors
+*.pt
+*.pth
+*.bin
+
+# Logs, temporary files, backups and local diagnostics
+*.log
+*.before-*
+*.bak
+*.tmp
+check_*.js
+verify_*.js
+
+bin/
+
