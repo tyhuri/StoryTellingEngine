@@ -20,6 +20,18 @@ def db():
     columns = {row["name"] for row in con.execute("PRAGMA table_info(users)").fetchall()}
     if "active" not in columns:
         con.execute("ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+    migrations = {
+        "email": "TEXT",
+        "email_verified": "INTEGER NOT NULL DEFAULT 0",
+        "email_verify_token_hash": "TEXT",
+        "email_verify_expires": "REAL",
+        "password_reset_token_hash": "TEXT",
+        "password_reset_expires": "REAL",
+    }
+    for name, definition in migrations.items():
+        if name not in columns:
+            con.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email COLLATE NOCASE) WHERE email IS NOT NULL AND email != ''")
     return con
 
 def _hash_password(password, salt):
@@ -171,4 +183,121 @@ def delete_user(user_id):
     con.close()
     import shutil
     shutil.rmtree(USERS_DIR / user_id, ignore_errors=True)
+    return True
+
+
+# Optional verified email and one-time account recovery tokens.
+def _normalise_email(email):
+    import re
+    value = str(email or "").strip().lower()
+    if not value:
+        return None
+    if len(value) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
+        raise ValueError("Enter a valid email address.")
+    return value
+
+
+def _new_one_time_token():
+    token = secrets.token_urlsafe(32)
+    return token, hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def set_email(user_id, email):
+    value = _normalise_email(email)
+    if not value:
+        raise ValueError("Email address cannot be empty.")
+    token, digest = _new_one_time_token()
+    con = db()
+    try:
+        cur = con.execute(
+            """UPDATE users SET email=?, email_verified=0,
+               email_verify_token_hash=?, email_verify_expires=? WHERE id=?""",
+            (value, digest, time.time() + 24 * 60 * 60, user_id),
+        )
+        con.commit()
+        if not cur.rowcount:
+            raise KeyError("User not found.")
+    except sqlite3.IntegrityError as exc:
+        raise ValueError("This email address is already used by another account.") from exc
+    finally:
+        con.close()
+    return value, token
+
+
+def get_account_email(user_id):
+    con = db()
+    row = con.execute("SELECT email,email_verified FROM users WHERE id=?", (user_id,)).fetchone()
+    con.close()
+    return dict(row) if row else None
+
+
+def verify_email(token):
+    if not token or len(token) > 256:
+        return False
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    con = db()
+    row = con.execute(
+        "SELECT id FROM users WHERE email_verify_token_hash=? AND email_verify_expires>?",
+        (digest, time.time()),
+    ).fetchone()
+    if not row:
+        con.close()
+        return False
+    con.execute(
+        """UPDATE users SET email_verified=1,email_verify_token_hash=NULL,
+           email_verify_expires=NULL WHERE id=?""",
+        (row["id"],),
+    )
+    con.commit()
+    con.close()
+    return True
+
+
+def create_password_reset(email):
+    value = _normalise_email(email)
+    if not value:
+        return None
+    token, digest = _new_one_time_token()
+    con = db()
+    row = con.execute(
+        "SELECT id,email FROM users WHERE email=? COLLATE NOCASE AND email_verified=1 AND active=1",
+        (value,),
+    ).fetchone()
+    if not row:
+        con.close()
+        return None
+    con.execute(
+        "UPDATE users SET password_reset_token_hash=?,password_reset_expires=? WHERE id=?",
+        (digest, time.time() + 30 * 60, row["id"]),
+    )
+    con.commit()
+    con.close()
+    return row["email"], token
+
+
+def reset_password(token, password):
+    if not 10 <= len(password) <= 128:
+        raise ValueError("Password must be 10 to 128 characters.")
+    if not token or len(token) > 256:
+        return False
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    salt = secrets.token_bytes(16)
+    password_hash = _hash_password(password, salt)
+    con = db()
+    row = con.execute(
+        "SELECT id FROM users WHERE password_reset_token_hash=? AND password_reset_expires>?",
+        (digest, time.time()),
+    ).fetchone()
+    if not row:
+        con.close()
+        return False
+    user_id = row["id"]
+    con.execute(
+        """UPDATE users SET salt=?,password_hash=?,password_reset_token_hash=NULL,
+           password_reset_expires=NULL WHERE id=?""",
+        (salt, password_hash, user_id),
+    )
+    con.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))
+    con.commit()
+    con.close()
     return True

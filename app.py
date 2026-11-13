@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 import imageio_ffmpeg
 import sharing
 import guest_accounts
+import email_service
 
 ROOT = Path(__file__).resolve().parent
 
@@ -955,9 +956,26 @@ def guest_register(payload: dict, request: Request):
     if not sharing.read_state()["enabled"]: raise HTTPException(503, "A külső megosztás ki van kapcsolva.")
     ip=request.headers.get("cf-connecting-ip","unknown")
     if not sharing.allow_rate(ip,"register",limit=3): raise HTTPException(429,"Túl sok regisztrációs próbálkozás.")
+    email = str(payload.get("email", "")).strip()
+    if email:
+        try: guest_accounts._normalise_email(email)
+        except ValueError as exc: raise HTTPException(400, str(exc))
     try: uid=guest_accounts.register(str(payload.get("username","")),str(payload.get("password","")))
     except ValueError as exc: raise HTTPException(400,str(exc))
-    return {"token":guest_accounts.new_session(uid),"username":str(payload.get("username","")).strip()}
+    email_status = "not_provided"
+    if email:
+        try:
+            address, verify_token = guest_accounts.set_email(uid, email)
+            try:
+                email_service.send_verification(address, verify_token)
+                email_status = "verification_sent"
+            except Exception as exc:
+                print(f"Verification email unavailable: {exc}", flush=True)
+                email_status = "pending_delivery"
+        except ValueError as exc:
+            guest_accounts.delete_user(uid)
+            raise HTTPException(400, str(exc))
+    return {"token":guest_accounts.new_session(uid),"username":str(payload.get("username","")).strip(),"email_status":email_status}
 
 @app.post("/public-api/auth/login")
 def guest_login(payload: dict, request: Request):
@@ -977,7 +995,80 @@ def guest_logout(request: Request):
 @app.get("/public-api/me")
 def guest_me(request: Request):
     uid=guest_user(request)
-    return {"ok":True,"has_voice":guest_accounts.voice_path(uid).is_file()}
+    account_email = guest_accounts.get_account_email(uid) or {"email": None, "email_verified": 0}
+    return {"ok":True,"has_voice":guest_accounts.voice_path(uid).is_file(),
+            "email":account_email["email"],"email_verified":bool(account_email["email_verified"]),
+            "email_configured":email_service.configured()}
+
+@app.put("/public-api/account/email")
+def guest_set_email(payload: dict, request: Request):
+    ip = request.headers.get("cf-connecting-ip", "unknown")
+    if not sharing.allow_rate(ip, "set_account_email", limit=5):
+        raise HTTPException(429, "Too many email changes. Try again later.")
+    uid = guest_user(request)
+    try:
+        address, verify_token = guest_accounts.set_email(uid, payload.get("email", ""))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    try:
+        email_service.send_verification(address, verify_token)
+        return {"ok":True,"email":address,"email_verified":False,"verification_sent":True}
+    except Exception as exc:
+        print(f"Verification email unavailable: {exc}", flush=True)
+        return {"ok":True,"email":address,"email_verified":False,"verification_sent":False,
+                "message":"Email saved, but email delivery is not configured yet."}
+
+@app.post("/public-api/account/email/resend")
+def guest_resend_verification(request: Request):
+    ip = request.headers.get("cf-connecting-ip", "unknown")
+    if not sharing.allow_rate(ip, "resend_email_verification", limit=3):
+        raise HTTPException(429, "Too many requests. Try again later.")
+    uid = guest_user(request)
+    account = guest_accounts.get_account_email(uid)
+    if not account or not account.get("email"):
+        raise HTTPException(400, "Add an email address first.")
+    if account.get("email_verified"):
+        return {"ok":True,"already_verified":True}
+    address, verify_token = guest_accounts.set_email(uid, account["email"])
+    try:
+        email_service.send_verification(address, verify_token)
+    except Exception as exc:
+        print(f"Verification email unavailable: {exc}", flush=True)
+        raise HTTPException(503, "Email delivery is currently unavailable.")
+    return {"ok":True,"verification_sent":True}
+
+@app.post("/public-api/auth/verify-email")
+def guest_verify_email(payload: dict):
+    if not guest_accounts.verify_email(str(payload.get("token", ""))):
+        raise HTTPException(400, "The verification link is invalid or expired.")
+    return {"ok":True}
+
+@app.post("/public-api/auth/forgot-password")
+def guest_forgot_password(payload: dict, request: Request):
+    ip = request.headers.get("cf-connecting-ip", "unknown")
+    if not sharing.allow_rate(ip, "forgot_password", limit=3):
+        raise HTTPException(429, "Too many attempts. Try again later.")
+    try:
+        result = guest_accounts.create_password_reset(str(payload.get("email", "")))
+    except ValueError:
+        result = None
+    if result:
+        address, reset_token = result
+        try:
+            email_service.send_password_reset(address, reset_token)
+        except Exception as exc:
+            print(f"Password reset email unavailable: {exc}", flush=True)
+    return {"ok":True,"message":"If a verified account exists for that address, a password reset email has been sent."}
+
+@app.post("/public-api/auth/reset-password")
+def guest_reset_password(payload: dict):
+    try:
+        ok = guest_accounts.reset_password(str(payload.get("token", "")), str(payload.get("password", "")))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if not ok:
+        raise HTTPException(400, "The password reset link is invalid or expired.")
+    return {"ok":True,"message":"Password changed. Please sign in again."}
 
 @app.post("/public-api/voice")
 async def guest_upload_voice(request: Request, file: UploadFile = File(...)):

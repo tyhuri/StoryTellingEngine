@@ -88,7 +88,7 @@ async def cloudflare_gate(request, call_next):
     external = bool(request.headers.get("cf-connecting-ip"))
     path = request.url.path
     if external:
-        allowed = path in ("/guest", "/guest/characters", "/public-api/characters", "/public-api/status", "/public-api/story", "/public-api/audio-cache/check", "/public-api/generate", "/public-api/auth/register", "/public-api/auth/login", "/public-api/auth/logout", "/public-api/me", "/public-api/voice", "/public-api/stories") or path.startswith("/public-api/audio/") or path.startswith("/public-api/audio-download/") or path.startswith("/public-api/stories/") or path.startswith("/public-api/characters/")
+        allowed = path in ("/guest", "/guest/characters", "/public-api/characters", "/public-api/status", "/public-api/story", "/public-api/audio-cache/check", "/public-api/generate", "/public-api/auth/register", "/public-api/auth/login", "/public-api/auth/logout", "/public-api/auth/verify-email", "/public-api/auth/forgot-password", "/public-api/auth/reset-password", "/public-api/account/email", "/public-api/account/email/resend", "/public-api/me", "/public-api/voice", "/public-api/stories") or path.startswith("/public-api/audio/") or path.startswith("/public-api/audio-download/") or path.startswith("/public-api/stories/") or path.startswith("/public-api/characters/")
         if not allowed:
             record_attempt(request.headers.get("cf-connecting-ip"), path)
             return JSONResponse({"detail": "Not found"}, status_code=404)

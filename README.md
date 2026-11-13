@@ -39,3 +39,23 @@ Back up data/ separately. It contains user content and account data and should n
 
 ## Model licensing
 Review the applicable licenses and terms for XTTS-v2, PyTorch, Gemini and any other model or API used before deployment or distribution.
+
+## Email verification and account recovery
+
+Guest accounts can optionally attach an email address. Email ownership must be
+verified before that address can be used for password recovery. Password-reset
+links are single-use and expire after 30 minutes; successful resets revoke all
+active sessions. Verification links expire after 24 hours.
+
+Configure these values in your local .env file:
+
+    BREVO_API_KEY=
+    BREVO_SENDER_EMAIL=noreply@tyhuri.hu
+    BREVO_SENDER_NAME=StoryTellingEngine
+    BREVO_REPLY_TO=
+    APP_PUBLIC_URL=https://story.tyhuri.hu
+
+Create a Brevo API key (not an SMTP key) under SMTP & API -> API Keys.
+The key is only read by the server and must never be placed in browser code or
+committed to Git. Email delivery remains disabled until BREVO_API_KEY is set.
+Use a real, monitored BREVO_REPLY_TO mailbox if replies should be handled.
