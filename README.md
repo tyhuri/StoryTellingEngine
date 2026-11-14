@@ -76,10 +76,14 @@ For browser-trusted HTTPS, use the Cloudflare named-tunnel hostname:
 - Public hostname root: redirects to `/guest`
 - Public access is restricted to guest routes by the Cloudflare access middleware.
 
-Cloudflare terminates HTTPS and forwards requests to
-`http://127.0.0.1:8787`; no TLS certificate or private key is stored in the
-application. Keep the named tunnel running and the sharing gate enabled.
-The Quick Tunnel is only a temporary fallback when the named tunnel is offline.
+Cloudflare terminates HTTPS and forwards requests by hostname: `story.tyhuri.hu`
+to the isolated production instance at `http://127.0.0.1:8788`, while
+`tyhuri.hu` and `www.tyhuri.hu` serve the Tyhuri landing page through the local
+development instance at `http://127.0.0.1:8787`. No TLS certificate or private
+key is stored in the application. Keep both application instances and the
+named tunnel running; keep the production guest-sharing gate enabled.
+The Quick Tunnel is only a temporary fallback for development when the named
+tunnel is offline.
 
 The /health endpoint returns a compact service status document.
 
@@ -93,9 +97,11 @@ For a read-only audit of StoryTellingEngine, the Rocky dashboard, the Rocky phon
 
 The audit does not start, stop, restart, or reconfigure any service, port, tunnel, or DNS record. The Rocky dashboard uses port 8766; the Rocky phone companion uses HTTPS on port 8770; StoryTellingEngine uses port 8787.
 
-The application listens on port 8787. For external access, use the configured
-Cloudflare Tunnel and keep the sharing gate enabled; do not publish the app
-port directly to the Internet.
+Development listens on LAN port 8787; isolated production listens on loopback
+port 8788 using `start-prod.ps1` and `data-prod/`. The named Cloudflare Tunnel
+routes `story.tyhuri.hu` to production port 8788 and the Tyhuri apex/www landing
+hosts to development port 8787. Do not publish either application port directly
+to the Internet.
 
 ### Cloudflare named tunnel diagnostics
 
@@ -121,11 +127,13 @@ state is in memory and resets when the app restarts. Direct public-Internet
 peers are rejected; a forwarded Cloudflare client-IP header is trusted only
 when the connection itself comes from the local tunnel proxy.
 
-Admin routes remain trusted-LAN-only, not password-authenticated. Keep the
-Windows host and LAN on a trusted network; do not forward ports 8787, 8766 or
-8770 from the Internet. Public guests should use the Cloudflare sharing URL.
-The Rocky dashboard is loopback-only on 8766; its phone companion uses HTTPS
-on 8770 and its own local certificate.
+Development admin access remains trusted-LAN-only. Production admin access
+uses the separate Argon2id administrator account and an HttpOnly, Secure,
+SameSite=Lax session cookie; the public guest hostname does not expose admin
+pages or APIs without that session. Keep the Windows host and LAN on a trusted
+network; do not forward ports 8787, 8788, 8766 or 8770 from the Internet.
+Public guests use `https://story.tyhuri.hu/guest`. The Rocky dashboard and
+phone companion remain independent; do not change their ports or services.
 
 ## Automatic monitoring and recovery
 
