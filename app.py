@@ -186,10 +186,15 @@ def set_resource_mode(payload: dict, request: Request):
 
 @app.get("/")
 def home(request: Request):
-    # Public Cloudflare hostname opens the guest experience, never the LAN admin UI.
-    # Direct LAN access keeps the admin dashboard at the root.
+    # The apex domain is the Tyhuri project directory; the dedicated story
+    # hostname remains exclusively the public StoryTellingEngine experience.
+    hostname = (request.url.hostname or "").lower()
+    if hostname in {"tyhuri.hu", "www.tyhuri.hu"}:
+        return FileResponse(ROOT / "static" / "landing.html")
+    # Public Cloudflare hostnames must never expose the LAN admin dashboard.
     if sharing.is_cloudflare_request(request):
         return RedirectResponse("/guest", status_code=302)
+    # Direct LAN access keeps the admin dashboard at the root.
     return FileResponse(ROOT / "static" / "index.html")
 
 @app.get("/app")
