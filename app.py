@@ -34,7 +34,11 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, OSError, ValueError):
         pass
 
-DATA = ROOT / "data"
+DATA = Path(os.environ.get("STE_DATA_DIR", str(ROOT / "data"))).resolve()
+DATA.mkdir(parents=True, exist_ok=True)
+IS_PRODUCTION = os.environ.get("STE_ENV", "development").lower() == "production"
+ADMIN_COOKIE = "ste_admin_session"
+GUEST_COOKIE = "ste_guest_session"
 VOICE = DATA / "my_voice.wav"
 VOICES = DATA / "voices"
 VOICE_META = VOICES / "profiles.json"
@@ -61,6 +65,20 @@ app.middleware("http")(sharing.cloudflare_gate)
 
 @app.middleware("http")
 async def security_response_headers(request: Request, call_next):
+    if IS_PRODUCTION and request.url.path.startswith("/static/") and request.url.path.lower().endswith(".html") and not _admin_session(request):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+    if IS_PRODUCTION and request.url.path.startswith("/api/"):
+        if request.url.path == "/api/resource-mode":
+            return JSONResponse({"detail": "Not found"}, status_code=404)
+        if not _admin_session(request):
+            return JSONResponse({"detail": "Administrator login required."}, status_code=401)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            from urllib.parse import urlsplit
+            origin = request.headers.get("origin", "")
+            parsed_origin = urlsplit(origin) if origin else None
+            expected_host = request.headers.get("host", "").lower()
+            if not parsed_origin or parsed_origin.netloc.lower() != expected_host or (sharing.is_cloudflare_request(request) and parsed_origin.scheme != "https"):
+                return JSONResponse({"detail": "Invalid request origin."}, status_code=403)
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
@@ -133,7 +151,7 @@ def load_model():
     active_story_model = GEMINI_MODEL if active_story_provider == "gemini" else STORY_MODEL
     print(f"Story Engine ready; XTTS loads on first playback; story provider: {active_story_provider} ({active_story_model})", flush=True)
     cloudflared = ROOT / "bin" / "cloudflared.exe"
-    if cloudflared.is_file():
+    if cloudflared.is_file() and not IS_PRODUCTION:
         def start_quick_tunnel_fallback():
             # Do not create a random temporary hostname when the permanent named
             # tunnel is already healthy. Keep Quick Tunnel only as a real fallback.
@@ -191,6 +209,13 @@ def home(request: Request):
     hostname = (request.url.hostname or "").lower()
     if hostname in {"tyhuri.hu", "www.tyhuri.hu"}:
         return FileResponse(ROOT / "static" / "landing.html")
+    # Production admin is authenticated; public Cloudflare root remains the guest experience.
+    if IS_PRODUCTION:
+        if sharing.is_cloudflare_request(request):
+            return RedirectResponse("/guest", status_code=302)
+        if not _admin_session(request):
+            return RedirectResponse("/admin-login", status_code=303)
+        return FileResponse(ROOT / "static" / "index.html")
     # Public Cloudflare hostnames must never expose the LAN admin dashboard.
     if sharing.is_cloudflare_request(request):
         return RedirectResponse("/guest", status_code=302)
@@ -198,8 +223,40 @@ def home(request: Request):
     return FileResponse(ROOT / "static" / "index.html")
 
 @app.get("/app")
-def storytelling_app():
+def storytelling_app(request: Request):
+    if IS_PRODUCTION and not _admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
     return FileResponse(ROOT / "static" / "index.html")
+
+@app.get("/admin-login")
+def admin_login_page():
+    return FileResponse(ROOT / "static" / "admin-login.html")
+
+@app.post("/public-api/admin/login")
+def production_admin_login(payload: dict, request: Request):
+    if not IS_PRODUCTION: raise HTTPException(404, "Not found")
+    if not sharing.allow_rate(sharing.client_ip(request), "admin_login", limit=5, window_seconds=900):
+        raise HTTPException(429, "Too many login attempts. Try again later.")
+    try: token = guest_accounts.admin_login(str(payload.get("email", "")), str(payload.get("password", "")))
+    except ValueError: raise HTTPException(401, "Invalid email or password.")
+    response = JSONResponse({"ok": True})
+    response.set_cookie(ADMIN_COOKIE, token, max_age=8*60*60, httponly=True,
+        secure=(request.url.scheme == "https" or sharing.is_cloudflare_request(request)), samesite="lax", path="/")
+    return response
+
+@app.post("/public-api/admin/logout")
+def production_admin_logout(request: Request):
+    guest_accounts.revoke_admin_session(request.cookies.get(ADMIN_COOKIE, ""))
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(ADMIN_COOKIE, path="/", httponly=True, samesite="lax")
+    return response
+
+@app.get("/public-api/admin/me")
+def production_admin_me(request: Request):
+    admin = _admin_session(request)
+    if not admin: raise HTTPException(401, "Administrator login required.")
+    return {"ok": True, "email": admin["email"]}
+
 @app.get("/health")
 def health():
     active_story_provider = "gemini" if GEMINI_API_KEY and STORY_PROVIDER == "gemini" else "ollama"
@@ -232,7 +289,20 @@ def guest_characters_page():
 def privacy_page():
     return FileResponse(ROOT / "static" / "privacy.html")
 
+def _admin_session(request: Request):
+    return guest_accounts.admin_for_token(request.cookies.get(ADMIN_COOKIE, ""))
+
 def _local_admin_request(request: Request):
+    if IS_PRODUCTION:
+        if not _admin_session(request): raise HTTPException(401, "Administrator login required.")
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = request.headers.get("origin", "")
+            from urllib.parse import urlsplit
+            parsed_origin = urlsplit(origin) if origin else None
+            expected_host = request.headers.get("host", "").lower()
+            if not parsed_origin or parsed_origin.netloc.lower() != expected_host or (sharing.is_cloudflare_request(request) and parsed_origin.scheme != "https"):
+                raise HTTPException(403, "Invalid request origin.")
+        return True
     if sharing.is_cloudflare_request(request) or not sharing.is_lan_request(request):
         raise HTTPException(403, "Admin controls are LAN-only")
     return True
@@ -354,7 +424,7 @@ def public_generate(payload: dict, request: Request):
 def public_audio(filename: str, request: Request, token: str = ""):
     if not sharing.read_state()["enabled"]:
         raise HTTPException(503, "A külső megosztás jelenleg ki van kapcsolva.")
-    uid = guest_accounts.user_for_token(token)
+    uid = guest_accounts.user_for_token(token or request.cookies.get(GUEST_COOKIE, ""))
     if not uid: raise HTTPException(401, "Bejelentkezés szükséges.")
     if not guest_accounts.owns_audio(uid, filename): raise HTTPException(404, "A hangfájl nem található a fiókodban.")
     return get_audio(filename)
@@ -1173,6 +1243,8 @@ def guest_user(request: Request):
     token = request.headers.get("authorization", "")
     if token.lower().startswith("bearer "):
         token = token[7:].strip()
+    elif not token:
+        token = request.cookies.get(GUEST_COOKIE, "")
     uid = guest_accounts.user_for_token(token)
     if not uid:
         raise HTTPException(401, "Jelentkezz be a vendégfiókodba.")
@@ -1202,7 +1274,11 @@ def guest_register(payload: dict, request: Request):
         except ValueError as exc:
             guest_accounts.delete_user(uid)
             raise HTTPException(400, str(exc))
-    return {"token":guest_accounts.new_session(uid),"username":str(payload.get("username","")).strip(),"email_status":email_status}
+    token = guest_accounts.new_session(uid)
+    response = JSONResponse({"username":str(payload.get("username","")).strip(),"email_status":email_status})
+    response.set_cookie(GUEST_COOKIE, token, max_age=7*24*60*60, httponly=True,
+        secure=(request.url.scheme == "https" or sharing.is_cloudflare_request(request)), samesite="lax", path="/")
+    return response
 
 @app.post("/public-api/auth/login")
 def guest_login(payload: dict, request: Request):
@@ -1211,13 +1287,20 @@ def guest_login(payload: dict, request: Request):
     if not sharing.allow_rate(ip,"login",limit=10): raise HTTPException(429,"Túl sok bejelentkezési próbálkozás.")
     try: uid=guest_accounts.login(str(payload.get("username","")),str(payload.get("password","")))
     except ValueError as exc: raise HTTPException(401,str(exc))
-    return {"token":guest_accounts.new_session(uid),"username":str(payload.get("username","")).strip()}
+    token = guest_accounts.new_session(uid)
+    response = JSONResponse({"username":str(payload.get("username","")).strip()})
+    response.set_cookie(GUEST_COOKIE, token, max_age=7*24*60*60, httponly=True,
+        secure=(request.url.scheme == "https" or sharing.is_cloudflare_request(request)), samesite="lax", path="/")
+    return response
 
 @app.post("/public-api/auth/logout")
 def guest_logout(request: Request):
     token=request.headers.get("authorization","")
-    guest_accounts.revoke(token[7:].strip() if token.lower().startswith("bearer ") else token)
-    return {"ok":True}
+    raw = token[7:].strip() if token.lower().startswith("bearer ") else (token or request.cookies.get(GUEST_COOKIE, ""))
+    guest_accounts.revoke(raw)
+    response = JSONResponse({"ok":True})
+    response.delete_cookie(GUEST_COOKIE, path="/", httponly=True, samesite="lax")
+    return response
 
 @app.get("/public-api/me")
 def guest_me(request: Request):
@@ -1561,7 +1644,7 @@ def guest_delete_story(story_id: str, request: Request):
 
 @app.get("/public-api/audio-download/{filename}")
 def public_audio_download(filename: str, request: Request, token: str = ""):
-    uid=guest_accounts.user_for_token(token)
+    uid=guest_accounts.user_for_token(token or request.cookies.get(GUEST_COOKIE, ""))
     if not uid: raise HTTPException(401,"Bejelentkezés szükséges.")
     if not guest_accounts.owns_audio(uid,filename): raise HTTPException(404,"A hangfájl nem található a fiókodban.")
     if not filename.endswith(".wav") or Path(filename).name!=filename: raise HTTPException(404,"Not found")

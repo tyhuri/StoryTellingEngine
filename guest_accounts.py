@@ -1,9 +1,11 @@
-import sqlite3, secrets, hashlib, hmac, time, uuid
+import sqlite3, secrets, hashlib, hmac, time, uuid, os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DB = ROOT / "data" / "guest_accounts.sqlite3"
-USERS_DIR = ROOT / "data" / "guest_users"
+DATA_ROOT = Path(os.environ.get("STE_DATA_DIR", str(ROOT / "data"))).resolve()
+DATA_ROOT.mkdir(parents=True, exist_ok=True)
+DB = DATA_ROOT / "guest_accounts.sqlite3"
+USERS_DIR = DATA_ROOT / "guest_users"
 USERS_DIR.mkdir(parents=True, exist_ok=True)
 
 def db():
@@ -20,6 +22,10 @@ def db():
     columns = {row["name"] for row in con.execute("PRAGMA table_info(users)").fetchall()}
     if "active" not in columns:
         con.execute("ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+    if "password_scheme" not in columns:
+        con.execute("ALTER TABLE users ADD COLUMN password_scheme TEXT NOT NULL DEFAULT 'pbkdf2'")
+    con.execute("CREATE TABLE IF NOT EXISTS admin_accounts(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL COLLATE NOCASE,password_hash BLOB NOT NULL,password_scheme TEXT NOT NULL,created REAL NOT NULL,active INTEGER NOT NULL DEFAULT 1)")
+    con.execute("CREATE TABLE IF NOT EXISTS admin_sessions(token_hash TEXT PRIMARY KEY,admin_id TEXT NOT NULL,expires REAL NOT NULL)")
     migrations = {
         "email": "TEXT",
         "email_verified": "INTEGER NOT NULL DEFAULT 0",
@@ -34,20 +40,40 @@ def db():
     con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users(email COLLATE NOCASE) WHERE email IS NOT NULL AND email != ''")
     return con
 
-def _hash_password(password, salt):
-    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 310000)
+def _argon2_hash(password):
+    from argon2 import PasswordHasher
+    return PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2, hash_len=32, salt_len=16).hash(password).encode("utf-8")
+
+def _verify_password(password, stored, scheme, salt):
+    if not isinstance(password, str) or not 1 <= len(password) <= 128:
+        return False
+    if scheme == "argon2id":
+        from argon2 import PasswordHasher
+        from argon2.exceptions import VerifyMismatchError, VerificationError
+        try:
+            return PasswordHasher().verify(stored.decode("utf-8"), password)
+        except (VerifyMismatchError, VerificationError, ValueError):
+            return False
+    return hmac.compare_digest(hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 310000), stored)
+
+def _hash_password(password, salt=None):
+    return _argon2_hash(password)
+
+def _validate_password(password):
+    if not 12 <= len(password) <= 128:
+        raise ValueError("A jelszó legalább 12, legfeljebb 128 karakter legyen.")
+
 
 def register(username, password):
     username = username.strip()
     if not 3 <= len(username) <= 32 or not all(c.isalnum() or c in "._-" for c in username):
         raise ValueError("A felhasználónév 3–32 karakter lehet (betű, szám, ., _, -).")
-    if len(password) < 10 or len(password) > 128:
-        raise ValueError("A jelszó legalább 10, legfeljebb 128 karakter legyen.")
+    _validate_password(password)
     salt = secrets.token_bytes(16)
     uid = uuid.uuid4().hex
     con = db()
     try:
-        con.execute("INSERT INTO users(id,username,salt,password_hash,created) VALUES(?,?,?,?,?)", (uid, username, salt, _hash_password(password, salt), time.time()))
+        con.execute("INSERT INTO users(id,username,salt,password_hash,created,password_scheme) VALUES(?,?,?,?,?,?)", (uid, username, salt, _hash_password(password), time.time(), "argon2id"))
         con.commit()
     except sqlite3.IntegrityError:
         raise ValueError("Ez a felhasználónév már foglalt.")
@@ -59,14 +85,20 @@ def login(username, password):
     con = db()
     row = con.execute("SELECT * FROM users WHERE username=? AND active=1", (username.strip(),)).fetchone()
     con.close()
-    if not row or not hmac.compare_digest(_hash_password(password, row["salt"]), row["password_hash"]):
+    if not row or not _verify_password(password, row["password_hash"], row["password_scheme"], row["salt"]):
         raise ValueError("Hibás felhasználónév vagy jelszó.")
+    if row["password_scheme"] != "argon2id":
+        salt = secrets.token_bytes(16)
+        con = db()
+        con.execute("UPDATE users SET salt=?,password_hash=?,password_scheme='argon2id' WHERE id=?",
+                    (salt, _hash_password(password), row["id"]))
+        con.commit(); con.close()
     return row["id"]
 
 def new_session(user_id):
     token = secrets.token_urlsafe(36)
     con = db()
-    con.execute("INSERT INTO sessions VALUES(?,?,?)", (hashlib.sha256(token.encode()).hexdigest(), user_id, time.time()+60*60*24*30))
+    con.execute("INSERT INTO sessions VALUES(?,?,?)", (hashlib.sha256(token.encode()).hexdigest(), user_id, time.time()+60*60*24*7))
     con.commit(); con.close()
     return token
 
@@ -276,13 +308,12 @@ def create_password_reset(email):
 
 
 def reset_password(token, password):
-    if not 10 <= len(password) <= 128:
-        raise ValueError("Password must be 10 to 128 characters.")
+    _validate_password(password)
     if not token or len(token) > 256:
         return False
     digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
     salt = secrets.token_bytes(16)
-    password_hash = _hash_password(password, salt)
+    password_hash = _hash_password(password)
     con = db()
     row = con.execute(
         "SELECT id FROM users WHERE password_reset_token_hash=? AND password_reset_expires>?",
@@ -293,7 +324,7 @@ def reset_password(token, password):
         return False
     user_id = row["id"]
     con.execute(
-        """UPDATE users SET salt=?,password_hash=?,password_reset_token_hash=NULL,
+        """UPDATE users SET salt=?,password_hash=?,password_scheme='argon2id',password_reset_token_hash=NULL,
            password_reset_expires=NULL WHERE id=?""",
         (salt, password_hash, user_id),
     )
@@ -301,3 +332,46 @@ def reset_password(token, password):
     con.commit()
     con.close()
     return True
+
+
+def provision_admin(email, password):
+    address = _normalise_email(email)
+    if not address: raise ValueError("A valid administrator email is required.")
+    _validate_password(password)
+    digest = _hash_password(password)
+    con = db()
+    existing = con.execute("SELECT id FROM admin_accounts WHERE email=? COLLATE NOCASE", (address,)).fetchone()
+    if existing:
+        con.execute("UPDATE admin_accounts SET password_hash=?,password_scheme='argon2id',active=1 WHERE id=?", (digest, existing["id"]))
+        con.execute("DELETE FROM admin_sessions WHERE admin_id=?", (existing["id"],))
+        admin_id = existing["id"]
+    else:
+        admin_id = uuid.uuid4().hex
+        con.execute("INSERT INTO admin_accounts(id,email,password_hash,password_scheme,created,active) VALUES(?,?,?,'argon2id',?,1)", (admin_id, address, digest, time.time()))
+    con.commit(); con.close()
+    return admin_id
+
+def admin_login(email, password):
+    con = db()
+    row = con.execute("SELECT * FROM admin_accounts WHERE email=? COLLATE NOCASE AND active=1", (str(email or "").strip(),)).fetchone()
+    con.close()
+    if not row or not _verify_password(password, row["password_hash"], row["password_scheme"], b""):
+        raise ValueError("Invalid administrator email or password.")
+    token = secrets.token_urlsafe(48)
+    con = db()
+    con.execute("INSERT INTO admin_sessions VALUES(?,?,?)", (hashlib.sha256(token.encode()).hexdigest(), row["id"], time.time()+60*60*8))
+    con.commit(); con.close()
+    return token
+
+def admin_for_token(token):
+    if not token: return None
+    con = db()
+    row = con.execute("""SELECT a.id,a.email FROM admin_sessions s JOIN admin_accounts a ON a.id=s.admin_id WHERE s.token_hash=? AND s.expires>? AND a.active=1""", (hashlib.sha256(token.encode()).hexdigest(), time.time())).fetchone()
+    con.close()
+    return dict(row) if row else None
+
+def revoke_admin_session(token):
+    if token:
+        con=db()
+        con.execute("DELETE FROM admin_sessions WHERE token_hash=?", (hashlib.sha256(token.encode()).hexdigest(),))
+        con.commit(); con.close()

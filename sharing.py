@@ -4,7 +4,8 @@ from collections import deque
 from starlette.responses import HTMLResponse, JSONResponse, FileResponse
 
 ROOT = Path(__file__).resolve().parent
-STATE_FILE = ROOT / "data" / "sharing.json"
+DATA_ROOT = Path(os.environ.get("STE_DATA_DIR", str(ROOT / "data"))).resolve()
+STATE_FILE = DATA_ROOT / "sharing.json"
 EVENTS = deque(maxlen=100)
 LOCK = threading.RLock()
 TUNNEL = {"process": None, "url": "", "error": "", "started": False}
@@ -139,12 +140,12 @@ def start_tunnel(executable):
                 pass
         TUNNEL["url"] = ""
         TUNNEL["error"] = ""
-        config = ROOT / "data" / "quick-tunnel.yml"
+        config = DATA_ROOT / "quick-tunnel.yml"
         config.parent.mkdir(parents=True, exist_ok=True)
         # An empty config prevents ~/.cloudflared/config.yml ingress rules from
         # catching the randomized trycloudflare.com hostname and returning 404.
         config.write_text("{}\n", encoding="utf-8")
-        log = (ROOT / "data" / "cloudflared.log").open("w", encoding="utf-8")
+        log = (DATA_ROOT / "cloudflared.log").open("w", encoding="utf-8")
         try:
             p = __import__("subprocess").Popen(
                 [str(executable), "--config", str(config), "tunnel", "--protocol", "http2", "--url", "http://127.0.0.1:8787", "--no-autoupdate"],
@@ -166,11 +167,14 @@ async def cloudflare_gate(request, call_next):
         record_attempt(client_ip(request), path)
         return JSONResponse({"detail": "Not found"}, status_code=404)
     if external:
-        allowed = path in ("/", "/guest", "/guest/characters", "/privacy", "/public-api/characters", "/public-api/status", "/public-api/story", "/public-api/audio-cache/check", "/public-api/generate", "/public-api/auth/register", "/public-api/auth/login", "/public-api/auth/logout", "/public-api/auth/verify-email", "/public-api/auth/forgot-password", "/public-api/auth/reset-password", "/public-api/account/email", "/public-api/account/email/resend", "/public-api/me", "/public-api/voice", "/public-api/voice/sections", "/public-api/stories") or path.startswith("/public-api/audio/") or path.startswith("/public-api/audio-download/") or path.startswith("/public-api/stories/") or path.startswith("/public-api/characters/")
+        allowed = path in ("/", "/guest", "/admin-login", "/admin/users", "/users", "/characters", "/public-api/admin/login", "/public-api/admin/logout", "/public-api/admin/me", "/app", "/api/share/settings", "/api/share/tunnel", "/api/share/tunnel/restart", "/api/share/events", "/api/status", "/api/recover", "/api/story", "/api/voices", "/api/voices/active", "/api/voice", "/api/voice/sections", "/api/audio-cache/check", "/api/generate", "/api/storage", "/api/characters", "/api/admin/users", "/guest/characters", "/privacy", "/public-api/characters", "/public-api/status", "/public-api/story", "/public-api/audio-cache/check", "/public-api/generate", "/public-api/auth/register", "/public-api/auth/login", "/public-api/auth/logout", "/public-api/auth/verify-email", "/public-api/auth/forgot-password", "/public-api/auth/reset-password", "/public-api/account/email", "/public-api/account/email/resend", "/public-api/me", "/public-api/voice", "/public-api/voice/sections", "/public-api/stories") or path.startswith("/public-api/audio/") or path.startswith("/public-api/audio-download/") or path.startswith("/public-api/stories/") or path.startswith("/public-api/characters/")
+        if path.startswith(("/api/admin/users/", "/api/characters/", "/api/voices/", "/api/storage/", "/api/audio/", "/api/audio-download/", "/static/")):
+            allowed = True
         if not allowed:
             record_attempt(client_ip(request), path)
             return JSONResponse({"detail": "Not found"}, status_code=404)
-        if not read_state()["enabled"]:
+        admin_paths = {"/admin-login", "/admin/users", "/users", "/characters", "/app", "/public-api/admin/login", "/public-api/admin/logout", "/public-api/admin/me", "/api/status", "/api/recover", "/api/story", "/api/voices", "/api/voices/active", "/api/voice", "/api/voice/sections", "/api/audio-cache/check", "/api/generate", "/api/storage", "/api/characters", "/api/admin/users"}
+        if not read_state()["enabled"] and path not in admin_paths and not path.startswith(("/static/", "/api/")):
             record_attempt(client_ip(request), path)
             if path == "/guest":
                 html = (ROOT / "static" / "guest.html").read_text(encoding="utf-8")
