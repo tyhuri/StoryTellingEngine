@@ -65,3 +65,6 @@ Status values: `untested`, `pass`, `fail`, `needs retest`.
 | Named tunnel multi-host ingress | Inspect the named tunnel configuration and verify both public hostnames through Cloudflare. | Existing storytelling-engine tunnel routes story.tyhuri.hu and tyhuri.hu to http://127.0.0.1:8787; default ingress returns 404; no duplicate tunnel is created. | needs retest |
 | Local admin preservation | Open the app root using localhost and trusted LAN access. | Local admin dashboard remains available; apex-domain landing logic does not change local root behavior. | needs retest |
 | Public www alias | Open https://www.tyhuri.hu/. | Configure a deliberate canonical redirect or alias only if www is adopted; currently not configured. | untested |
+
+| Apex DNS / tunnel route | Inspect the Cloudflare DNS zone and query tyhuri.hu. | Apex hostname has a proxied Tunnel record targeting the existing storytelling-engine tunnel; no A/AAAA origin IP is exposed. | needs retest |
+| WWW DNS / tunnel route | Inspect the Cloudflare DNS zone and query www.tyhuri.hu; open the hostname over HTTPS. | www has a proxied Tunnel record targeting the existing storytelling-engine tunnel and ingress serves the same Tyhuri landing page. | needs retest |

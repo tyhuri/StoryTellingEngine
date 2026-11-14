@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<meta name="description" content="Tyhuri — independent experiments, useful tools and things built with curiosity.">
+<title>Tyhuri — Independent Systems</title>
+<style>
+:root{color-scheme:dark;--bg:#090d16;--panel:#111a29;--panel2:#151f30;--line:#26364b;--text:#edf4ff;--muted:#8fa3bd;--cyan:#76e4e0;--blue:#8aaeff;--violet:#b6a0ff}
+*{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 0%,#1b3450 0,transparent 42%),radial-gradient(ellipse at 0% 65%,#142238 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:linear-gradient(rgba(150,190,220,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(150,190,220,.12) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+.shell{width:min(1160px,100%);margin:auto;padding:28px 28px 36px;position:relative}
+.topbar{height:54px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #26364b;padding-bottom:17px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:13px}.brandmark{width:29px;height:29px;border:1px solid #5b8caa;border-radius:9px;display:grid;place-items:center;color:var(--cyan);box-shadow:0 0 22px #76e4e022}
+.status{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:9px}.dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.hero{padding:86px 0 57px;max-width:780px}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:750}
+h1{font-size:clamp(43px,7vw,76px);line-height:.99;letter-spacing:-.065em;margin:17px 0 22px;font-weight:780}h1 span{color:#a7c6ed}
+.lead{font-size:clamp(17px,2.2vw,20px);line-height:1.65;color:#a9bad0;max-width:650px;margin:0}
+.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:0 0 17px}.sectionhead h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin:0;color:#b8c9df}.sectionhead span{font-size:11px;color:#71859f;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{position:relative;overflow:hidden;min-height:300px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(23,36,55,.96),rgba(13,21,34,.96));padding:25px;display:flex;flex-direction:column;box-shadow:0 18px 55px #0003;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);border-color:#52718c;box-shadow:0 22px 65px #0005}.card:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-90px;top:-110px;background:var(--glow);filter:blur(75px);opacity:.15;pointer-events:none}
+.cardtop{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}.label{font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted);font-weight:750}.index{font:11px ui-monospace,monospace;color:#71849d}
+.visual{height:112px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;margin:13px 0 17px}
+.visual svg{max-width:100%;height:112px;overflow:visible}
+.card h3{font-size:25px;letter-spacing:-.035em;margin:0 0 8px;position:relative;z-index:1}.card p{color:#98abc3;margin:0 0 22px;max-width:470px;position:relative;z-index:1}
+.action{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;position:relative;z-index:1}.button{display:inline-flex;align-items:center;gap:10px;padding:11px 15px;border-radius:10px;border:1px solid #42627b;background:#1a3448;color:#e7f8ff;text-decoration:none;font-weight:750;font-size:13px;transition:background .2s,border-color .2s}.button:hover{background:#244a60;border-color:#76e4e0}.button svg{width:15px;height:15px}.hint{font-size:10px;color:#6f849e;letter-spacing:.08em;text-transform:uppercase}
+.coming{opacity:.77}.coming .button{background:#171f2d;border-color:#344156;color:#a7b6c9}
+.footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:65px;padding-top:19px;border-top:1px solid #26364b;color:#71859f;font-size:11px;letter-spacing:.06em}
+@media(max-width:700px){.shell{padding:18px 16px 28px}.hero{padding:65px 0 40px}.grid{grid-template-columns:1fr}.card{min-height:285px;padding:21px}.footer{margin-top:43px}.status{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar"><div class="brand"><span class="brandmark">T</span> TYHURI / SYSTEMS</div><div class="status"><i class="dot"></i> Independent workspace</div></header>
+<main>
+<section class="hero"><div class="eyebrow">Personal lab · Digital projects</div><h1>Curiosity, <span>engineered.</span></h1><p class="lead">A growing collection of experiments, tools and independent projects — built to explore what technology can do when it is made practical.</p></section>
+<section aria-labelledby="projects-title"><div class="sectionhead"><h2 id="projects-title">Project directory</h2><span>SELECT A SYSTEM&nbsp; / &nbsp;01—02</span></div>
+<div class="grid">
+<article class="card" style="--glow:#55d9d2">
+<div class="cardtop"><span class="label">Interactive storytelling</span><span class="index">SYS.01</span></div>
+<div class="visual" aria-hidden="true"><svg viewBox="0 0 360 112" fill="none"><path d="M28 56H332" stroke="#31536b" stroke-dasharray="3 7"/><circle cx="180" cy="56" r="48" stroke="#4e8496" stroke-width="1.2"/><circle cx="180" cy="56" r="37" stroke="#4e8496" opacity=".5"/><path d="M137 56Q180 18 223 56Q180 94 137 56Z" fill="#142e40" stroke="#76e4e0" stroke-width="1.5"/><ellipse cx="180" cy="56" rx="13" ry="19" fill="#76e4e0" opacity=".9"/><circle cx="180" cy="56" r="5" fill="#07121c"/><path d="M180 8V17M180 95V104M132 56H122M238 56H228" stroke="#76e4e0" stroke-linecap="round"/><circle cx="75" cy="56" r="3" fill="#76e4e0"/><circle cx="285" cy="56" r="3" fill="#76e4e0"/></svg></div>
+<h3>StoryTellingEngine</h3><p>Create personalised stories, build recurring characters and give them a voice. A creative workspace powered by AI and speech synthesis.</p>
+<div class="action"><a class="button" href="https://story.tyhuri.hu/guest">Launch StoryTellingEngine <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><span class="hint">Live project</span></div>
+</article>
+<article class="card coming" style="--glow:#a58cff">
+<div class="cardtop"><span class="label">Voice-first AI companion</span><span class="index">SYS.02</span></div>
+<div class="visual" aria-hidden="true"><svg viewBox="0 0 360 112" fill="none"><path d="M28 56H332" stroke="#4c426d" stroke-dasharray="3 7"/><rect x="126" y="13" width="108" height="86" rx="27" fill="#201d37" stroke="#8f83c8"/><path d="M148 52Q180 26 212 52Q180 78 148 52Z" fill="#15162a" stroke="#b6a0ff" stroke-width="1.5"/><ellipse cx="180" cy="52" rx="12" ry="17" fill="#b6a0ff"/><circle cx="180" cy="52" r="5" fill="#15162a"/><path d="M145 84Q180 96 215 84" stroke="#8f83c8" stroke-linecap="round"/><circle cx="112" cy="56" r="3" fill="#b6a0ff"/><circle cx="248" cy="56" r="3" fill="#b6a0ff"/><path d="M180 2V12M180 100V110" stroke="#b6a0ff" stroke-linecap="round"/></svg></div>
+<h3>Rocky</h3><p>A voice-driven desktop companion exploring personality, memory, conversation and useful local tools. The public playground is planned as a separate experience.</p>
+<div class="action"><span class="button" aria-disabled="true">Public playground — planned</span><span class="hint">In development</span></div>
+</article>
+</div>
+</section>
+</main>
+<footer class="footer"><span>© <span id="year"></span> TYHURI</span><span>BUILT WITH CURIOSITY&nbsp; · &nbsp;RUN INDEPENDENTLY</span></footer>
+</div>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+</body></html>
