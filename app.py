@@ -632,12 +632,54 @@ def _active_voice_id():
 def _set_active_voice(voice_id):
     ACTIVE_VOICE.write_text(json.dumps({"voice_id": voice_id}), encoding="utf-8")
 
+def _guest_voice_profiles(user_id):
+    folder = guest_accounts.USERS_DIR / user_id
+    folder.mkdir(parents=True, exist_ok=True)
+    metadata = folder / "voice_profiles.json"
+    if metadata.is_file():
+        try:
+            profiles = json.loads(metadata.read_text(encoding="utf-8"))
+            if isinstance(profiles, list):
+                return [p for p in profiles if isinstance(p, dict) and p.get("filename") and (folder / Path(p["filename"]).name).is_file()]
+        except (ValueError, OSError):
+            raise HTTPException(500, "A hangprofilok adatai nem olvashat\u00f3k.")
+    legacy = guest_accounts.voice_path(user_id)
+    if legacy.is_file():
+        profile = {"id": "default", "name": "Saj\u00e1t hang", "filename": legacy.name, "duration": None,
+                   "created_at": __import__("datetime").datetime.now().isoformat()}
+        metadata.write_text(json.dumps([profile], ensure_ascii=False, indent=2), encoding="utf-8")
+        (folder / "active_voice.json").write_text(json.dumps({"voice_id": "default"}), encoding="utf-8")
+        return [profile]
+    return []
+
+def _write_guest_voice_profiles(user_id, profiles):
+    folder = guest_accounts.USERS_DIR / user_id
+    folder.mkdir(parents=True, exist_ok=True)
+    temp = folder / "voice_profiles.tmp"
+    temp.write_text(json.dumps(profiles, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp.replace(folder / "voice_profiles.json")
+
+def _guest_active_voice_id(user_id):
+    path = guest_accounts.USERS_DIR / user_id / "active_voice.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("voice_id")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+def _set_guest_active_voice(user_id, voice_id):
+    path = guest_accounts.USERS_DIR / user_id / "active_voice.json"
+    path.write_text(json.dumps({"voice_id": voice_id}), encoding="utf-8")
+
 def _voice_path(voice_id=None, guest_id=None):
     if guest_id:
-        guest_voice = guest_accounts.voice_path(guest_id)
-        if guest_voice.is_file():
-            return guest_voice, {"id": "guest-" + guest_id, "name": "Vendég saját hang", "filename": str(guest_voice)}
-        raise HTTPException(400, "Előbb rögzíts vagy tölts fel saját hangmintát a fiókodhoz.")
+        profiles = _guest_voice_profiles(guest_id)
+        selected = voice_id or _guest_active_voice_id(guest_id)
+        profile = next((p for p in profiles if p.get("id") == selected), None)
+        if profile:
+            path = guest_accounts.USERS_DIR / guest_id / Path(profile["filename"]).name
+            if path.is_file():
+                return path, profile
+        raise HTTPException(400, "V\u00e1lassz vagy r\u00f6gz\u00edts hangprofilt a fi\u00f3kodban.")
     profiles = _read_voice_profiles()
     selected = voice_id or _active_voice_id()
     profile = next((v for v in profiles if v.get("id") == selected), None)
@@ -1139,31 +1181,111 @@ def guest_reset_password(payload: dict, request: Request):
         raise HTTPException(400, "The password reset link is invalid or expired.")
     return {"ok":True,"message":"Password changed. Please sign in again."}
 
+@app.get("/public-api/voices")
+def guest_list_voices(request: Request):
+    uid = guest_user(request)
+    profiles = _guest_voice_profiles(uid)
+    active = _guest_active_voice_id(uid)
+    if profiles and not any(p["id"] == active for p in profiles):
+        active = profiles[0]["id"]
+        _set_guest_active_voice(uid, active)
+    return {"voices": profiles, "active_voice_id": active, "limit": 3}
+
+@app.post("/public-api/voices/active")
+def guest_set_active_voice(payload: dict, request: Request):
+    uid = guest_user(request)
+    voice_id = str(payload.get("voice_id", ""))
+    profiles = _guest_voice_profiles(uid)
+    if not any(p.get("id") == voice_id for p in profiles):
+        raise HTTPException(404, "A hangprofil nem tal\u00e1lhat\u00f3.")
+    _set_guest_active_voice(uid, voice_id)
+    return {"ok": True, "active_voice_id": voice_id}
+
+@app.patch("/public-api/voices/{voice_id}")
+def guest_rename_voice(voice_id: str, payload: dict, request: Request):
+    uid = guest_user(request)
+    name = str(payload.get("name", "")).strip()
+    if not name or len(name) > 40:
+        raise HTTPException(400, "A n\u00e9v 1-40 karakter legyen.")
+    profiles = _guest_voice_profiles(uid)
+    profile = next((p for p in profiles if p.get("id") == voice_id), None)
+    if not profile:
+        raise HTTPException(404, "A hangprofil nem tal\u00e1lhat\u00f3.")
+    profile["name"] = name
+    _write_guest_voice_profiles(uid, profiles)
+    return {"ok": True, "voice": profile}
+
+@app.delete("/public-api/voices/{voice_id}")
+def guest_delete_voice(voice_id: str, request: Request):
+    uid = guest_user(request)
+    profiles = _guest_voice_profiles(uid)
+    profile = next((p for p in profiles if p.get("id") == voice_id), None)
+    if not profile:
+        raise HTTPException(404, "A hangprofil nem tal\u00e1lhat\u00f3.")
+    folder = guest_accounts.USERS_DIR / uid
+    filename = Path(profile.get("filename", "")).name
+    if filename != profile.get("filename", ""):
+        raise HTTPException(400, "\u00c9rv\u00e9nytelen hangprofil-f\u00e1jl.")
+    (folder / filename).unlink(missing_ok=True)
+    profiles = [p for p in profiles if p.get("id") != voice_id]
+    _write_guest_voice_profiles(uid, profiles)
+    active = _guest_active_voice_id(uid)
+    if active == voice_id:
+        active = profiles[0]["id"] if profiles else ""
+        _set_guest_active_voice(uid, active)
+    return {"ok": True, "deleted": voice_id, "remaining": len(profiles), "active_voice_id": active}
+
 @app.post("/public-api/voice")
-async def guest_upload_voice(request: Request, file: UploadFile = File(...)):
-    uid=guest_user(request)
-    if not sharing.allow_rate(sharing.client_ip(request), "voice_upload", limit=3):
-        raise HTTPException(429, "Too many voice uploads. Try again later.")
-    raw=await file.read()
-    if len(raw)<5000 or len(raw)>25*1024*1024: raise HTTPException(400,"A hangminta 5 KB és 25 MB közötti legyen.")
-    suffix=Path(file.filename or "recording.webm").suffix.lower()
-    if suffix not in (".wav",".mp3",".m4a",".aac",".ogg",".flac",".webm",".mp4"): suffix=".audio"
-    source=DATA/f"guest_upload_{uuid.uuid4().hex}{suffix}"
-    converted=DATA/f"guest_voice_{uuid.uuid4().hex}.wav"
+async def guest_upload_voice(request: Request, file: UploadFile = File(...), name: str = Form("Saj\u00e1t hang")):
+    uid = guest_user(request)
+    if not sharing.allow_rate(sharing.client_ip(request), "voice_upload", limit=6):
+        raise HTTPException(429, "T\u00fal sok hangminta-felt\u00f6lt\u00e9s. Pr\u00f3b\u00e1ld \u00fajra k\u00e9s\u0151bb.")
+    profiles = _guest_voice_profiles(uid)
+    if len(profiles) >= 3:
+        raise HTTPException(409, "Egy fi\u00f3khoz legfeljebb 3 hangprofil tartozhat. T\u00f6r\u00f6lj egyet \u00faj profil l\u00e9trehoz\u00e1s\u00e1hoz.")
+    name = name.strip()[:40]
+    if not name:
+        raise HTTPException(400, "Adj nevet a hangprofilnak.")
+    raw = await file.read()
+    if len(raw) < 5000 or len(raw) > 25 * 1024 * 1024:
+        raise HTTPException(400, "A hangminta 5 KB \u00e9s 25 MB k\u00f6z\u00f6tti legyen.")
+    suffix = Path(file.filename or "recording.webm").suffix.lower()
+    if suffix not in (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac", ".webm", ".mp4"):
+        suffix = ".audio"
+    source = DATA / f"guest_upload_{uuid.uuid4().hex}{suffix}"
+    converted = DATA / f"guest_voice_{uuid.uuid4().hex}.wav"
     source.write_bytes(raw)
     try:
-        ffmpeg=imageio_ffmpeg.get_ffmpeg_exe()
-        result=subprocess.run([ffmpeg,"-y","-i",str(source),"-vn","-ac","1","-ar","24000","-c:a","pcm_s16le",str(converted)],capture_output=True,text=True,timeout=90)
-        if result.returncode!=0 or not converted.exists(): raise ValueError(result.stderr[-500:])
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        result = subprocess.run([ffmpeg, "-y", "-i", str(source), "-vn", "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(converted)], capture_output=True, text=True, timeout=90)
+        if result.returncode != 0 or not converted.exists():
+            raise ValueError(result.stderr[-500:])
         import soundfile as sf
-        info=sf.info(str(converted))
-        if info.duration<4 or info.duration>600: raise HTTPException(400,"A felvétel 4–600 másodperc közötti legyen.")
-        converted.replace(guest_accounts.voice_path(uid))
-        return {"ok":True,"duration":round(info.duration,1)}
-    except HTTPException: raise
-    except Exception as exc: raise HTTPException(400,"A hangminta feldolgozása sikertelen: "+str(exc)[:250])
+        info = sf.info(str(converted))
+        if info.duration < 4 or info.duration > 600:
+            raise HTTPException(400, "A felv\u00e9tel 4-600 m\u00e1sodperc k\u00f6z\u00f6tti legyen.")
+        profiles = _guest_voice_profiles(uid)
+        if len(profiles) >= 3:
+            raise HTTPException(409, "Egy fi?khoz legfeljebb 3 hangprofil tartozhat.")
+        voice_id = uuid.uuid4().hex
+        filename = f"voice_{voice_id}.wav"
+        folder = guest_accounts.USERS_DIR / uid
+        folder.mkdir(parents=True, exist_ok=True)
+        converted.replace(folder / filename)
+        profile = {"id": voice_id, "name": name, "filename": filename, "duration": round(info.duration, 1),
+                   "created_at": __import__("datetime").datetime.now().isoformat()}
+        profiles.append(profile)
+        _write_guest_voice_profiles(uid, profiles)
+        _set_guest_active_voice(uid, voice_id)
+        return {"ok": True, "duration": round(info.duration, 1), "voice": profile,
+                "active_voice_id": voice_id, "remaining_slots": 3 - len(profiles)}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(400, "A hangminta feldolgoz\u00e1sa sikertelen: " + str(exc)[:250])
     finally:
-        source.unlink(missing_ok=True); converted.unlink(missing_ok=True)
+        source.unlink(missing_ok=True)
+        converted.unlink(missing_ok=True)
 
 @app.post("/public-api/stories")
 def guest_save_story(payload: dict, request: Request):
