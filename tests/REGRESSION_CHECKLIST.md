@@ -73,3 +73,4 @@ Status values: `untested`, `pass`, `fail`, `needs retest`.
 
 | Apex DNS / tunnel route | Inspect the Cloudflare DNS zone and query tyhuri.hu. | Apex hostname has a proxied Tunnel record targeting the existing storytelling-engine tunnel; no A/AAAA origin IP is exposed. | needs retest |
 | WWW DNS / tunnel route | Inspect the Cloudflare DNS zone and query www.tyhuri.hu; open the hostname over HTTPS. | www has a proxied Tunnel record targeting the existing storytelling-engine tunnel and ingress serves the same Tyhuri landing page. | needs retest |
+| Guest character loading / login initialization / desktop + mobile | Open the guest page with an existing signed-in session, log in from a fresh session, and load the character picker. | Character data initializes before any asynchronous session callback; saved characters load without a temporal-dead-zone error and can be selected for a story. | needs retest |
