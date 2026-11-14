@@ -44,6 +44,16 @@ class GuestVoiceProfileTests(unittest.TestCase):
         self.assertEqual(path_a.name, "a.wav")
         self.assertEqual(path_b.name, "b.wav")
         self.assertNotEqual(path_a.parent, path_b.parent)
+    def test_sample_download_is_scoped_to_the_authenticated_account(self):
+        self._add_profile("owner", "voice-a", "a.wav")
+        with patch.object(app, "guest_user", return_value="owner"):
+            response = app.guest_get_voice_sample("voice-a", SimpleNamespace())
+        self.assertEqual(Path(response.path).read_bytes(), b"voice sample")
+        with patch.object(app, "guest_user", return_value="other-user"):
+            with self.assertRaises(app.HTTPException) as raised:
+                app.guest_get_voice_sample("voice-a", SimpleNamespace())
+        self.assertEqual(raised.exception.status_code, 404)
+
     def test_upload_rejects_a_fourth_profile(self):
         for index in range(3):
             self._add_profile("three-profiles", f"voice-{index}", f"{index}.wav")

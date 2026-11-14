@@ -834,7 +834,8 @@ def get_audio_cache_path(req: GenerateRequest | AudioCacheRequest):
         "voice": voice_hash.hexdigest(),
         "voice_id": profile["id"],
         "model": MODEL_NAME,
-        "cache_version": 2
+        # Bump when waveform post-processing changes so old clipped files are not reused.
+        "cache_version": 3
     }, ensure_ascii=False, sort_keys=True).encode("utf-8")
     key = hashlib.sha256(identity).hexdigest()
     title = (req.title or "mese").strip()
@@ -893,6 +894,33 @@ def generate(req: GenerateRequest):
                 )
                 if not temp_path.exists() or temp_path.stat().st_size < 1000:
                     raise RuntimeError("XTTS did not create a valid audio file")
+
+                # XTTS can finish its final phoneme very close to the WAV boundary.
+                # Some mobile/browser decoders stop output abruptly at EOF, so add
+                # a short natural tail and soften only the file edges. Keep the
+                # internal waveform untouched to avoid muffling consonants.
+                import numpy as np
+                import soundfile as sf
+                samples, sample_rate = sf.read(
+                    str(temp_path), dtype="float32", always_2d=True
+                )
+                if samples.size == 0 or sample_rate <= 0:
+                    raise RuntimeError("XTTS produced an empty or invalid waveform")
+                fade_in = min(int(sample_rate * 0.008), len(samples) // 2)
+                fade_out = min(int(sample_rate * 0.025), len(samples) // 2)
+                if fade_in:
+                    samples[:fade_in] *= np.linspace(
+                        0.0, 1.0, fade_in, dtype=np.float32
+                    )[:, None]
+                if fade_out:
+                    samples[-fade_out:] *= np.linspace(
+                        1.0, 0.0, fade_out, dtype=np.float32
+                    )[:, None]
+                tail = np.zeros((int(sample_rate * 0.8), samples.shape[1]), dtype=np.float32)
+                samples = np.concatenate((samples, tail), axis=0)
+                sf.write(str(temp_path), samples, sample_rate, subtype="PCM_16")
+                if temp_path.stat().st_size < 1000:
+                    raise RuntimeError("Processed speech audio is unexpectedly small")
                 temp_path.replace(output_path)
             finally:
                 temp_path.unlink(missing_ok=True)
@@ -1234,6 +1262,70 @@ def guest_delete_voice(voice_id: str, request: Request):
         active = profiles[0]["id"] if profiles else ""
         _set_guest_active_voice(uid, active)
     return {"ok": True, "deleted": voice_id, "remaining": len(profiles), "active_voice_id": active}
+
+@app.get("/public-api/voices/{voice_id}/sample")
+def guest_get_voice_sample(voice_id: str, request: Request):
+    uid = guest_user(request)
+    profile = next((p for p in _guest_voice_profiles(uid) if p.get("id") == voice_id), None)
+    if not profile:
+        raise HTTPException(404, "A hangprofil nem található.")
+    filename = Path(profile.get("filename", "")).name
+    if filename != profile.get("filename", ""):
+        raise HTTPException(400, "Érvénytelen hangprofil-fájl.")
+    sample = guest_accounts.USERS_DIR / uid / filename
+    if not sample.is_file():
+        raise HTTPException(404, "A hangminta nem található.")
+    return FileResponse(sample, media_type="audio/wav", filename=f"{profile.get('name', 'voice')}.wav")
+
+
+@app.post("/public-api/voices/{voice_id}/sample")
+async def guest_replace_voice_sample(voice_id: str, request: Request, file: UploadFile = File(...)):
+    uid = guest_user(request)
+    if not sharing.allow_rate(sharing.client_ip(request), "voice_upload", limit=6):
+        raise HTTPException(429, "Túl sok hangminta-feltöltés. Próbáld újra később.")
+    profiles = _guest_voice_profiles(uid)
+    profile = next((p for p in profiles if p.get("id") == voice_id), None)
+    if not profile:
+        raise HTTPException(404, "A hangprofil nem található.")
+    raw = await file.read()
+    if len(raw) < 5000 or len(raw) > 25 * 1024 * 1024:
+        raise HTTPException(400, "A hangminta 5 KB és 25 MB közötti legyen.")
+    suffix = Path(file.filename or "recording.webm").suffix.lower()
+    if suffix not in (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac", ".webm", ".mp4"):
+        suffix = ".audio"
+    source = DATA / f"guest_replace_{uuid.uuid4().hex}{suffix}"
+    converted = DATA / f"guest_voice_replace_{uuid.uuid4().hex}.wav"
+    source.write_bytes(raw)
+    try:
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        result = subprocess.run([ffmpeg, "-y", "-i", str(source), "-vn", "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(converted)], capture_output=True, text=True, timeout=90)
+        if result.returncode != 0 or not converted.exists():
+            raise ValueError(result.stderr[-500:])
+        import soundfile as sf
+        info = sf.info(str(converted))
+        if info.duration < 4 or info.duration > 600:
+            raise HTTPException(400, "A felvétel 4-600 másodperc közötti legyen.")
+        filename = Path(profile.get("filename", "")).name
+        if filename != profile.get("filename", ""):
+            raise HTTPException(400, "Érvénytelen hangprofil-fájl.")
+        target = guest_accounts.USERS_DIR / uid / filename
+        if not target.is_file():
+            raise HTTPException(404, "A korábbi hangminta nem található.")
+        replacement = target.with_name(f".{target.stem}.replacement.wav")
+        converted.replace(replacement)
+        replacement.replace(target)
+        profile["duration"] = round(info.duration, 1)
+        profile["updated_at"] = __import__("datetime").datetime.now().isoformat()
+        _write_guest_voice_profiles(uid, profiles)
+        return {"ok": True, "voice": profile, "duration": profile["duration"]}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(400, "A hangminta feldolgozása sikertelen: " + str(exc)[:250])
+    finally:
+        source.unlink(missing_ok=True)
+        converted.unlink(missing_ok=True)
+
 
 @app.post("/public-api/voice")
 async def guest_upload_voice(request: Request, file: UploadFile = File(...), name: str = Form("Saj\u00e1t hang")):
