@@ -98,7 +98,7 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 .voiceSampleIntro{font-size:12px;color:var(--muted);margin:0 0 12px}
 .voiceSample section{border-top:1px solid #30394d;padding-top:9px;margin-top:9px}
 .voiceSample section strong{display:block;color:#bcd5f8;font-size:12px;margin-bottom:4px}
-.voiceSample section p{margin:0}
+.voiceSample section p{margin:0}.globalSampleRow{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr);align-items:center;gap:12px;margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#111725}.globalSampleRow label{margin:0}.globalSampleRow input{min-width:0}.sectionControlRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sectionControlRow button{flex:1;min-width:110px;font-size:12px;padding:9px 10px}.sectionPreview{display:block;width:100%;margin-top:8px}@media(max-width:640px){.globalSampleRow{grid-template-columns:1fr;gap:5px}.sectionControlRow button{min-width:0}}
 
 .nav-group{display:flex;align-items:center;gap:7px;flex:0 0 auto}
 .nav-group-label{display:none}
@@ -145,18 +145,16 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <select id="voiceProfile"><option value="">Hangprofilok betöltése…</option></select>
 <details class="profile-settings">
 <summary>Hangprofilok kezelése · új profil, átnevezés vagy törlés</summary>
-<p class="hint">A hangminták ezen a PC-n maradnak. Készíts 30–60 másodperces, tiszta felvételt csendes helyen, természetes hangon. Ne suttogj, ne színészkedj, és tartsd a mikrofont kb. 15–20 cm-re.</p>
-<div class="voiceSample" id="voiceSampleText" aria-label="Felolvasand&#243; hangminta">
-  <h3>Felolvasand&#243; mintasz&#246;veg</h3>
-  <p class="voiceSampleIntro">Olvasd fel term&#233;szetes temp&#243;ban, k&#233;nyelmes hanger&#337;vel. A r&#233;szek k&#246;z&#246;tt tarts r&#246;vid sz&#252;netet. Nem kell sz&#243; szerint t&#246;k&#233;letesen felolvasnod.</p>
-  <section><strong>1. Term&#233;szetes besz&#233;d</strong><p>J&#243; est&#233;t! Most egy r&#246;vid hangmint&#225;t k&#233;sz&#237;tek a saj&#225;t hangomr&#243;l. K&#233;nyelmesen &#252;l&#246;k, &#233;s term&#233;szetes temp&#243;ban besz&#233;lek. Nem sietek, minden sz&#243;t tiszt&#225;n ejtek ki.</p></section>
-  <section><strong>2. Le&#237;r&#243; sz&#246;veg</strong><p>A kiskert v&#233;g&#233;ben egy &#246;reg di&#243;fa &#225;llt. Reggelente madarak &#233;nekeltek az &#225;gai k&#246;z&#246;tt, d&#233;lut&#225;n pedig a levelek halkan susogtak a sz&#233;lben. Egy nap egy apr&#243; s&#252;n baktatott el&#337; a bokrok al&#243;l. Meg&#225;llt, k&#246;r&#252;ln&#233;zett, majd &#243;vatosan tov&#225;bbindult a puha avaron.</p></section>
-  <section><strong>3. Nyugodt, esti hangulat</strong><p>Kint lassan este lett. Az &#233;g alj&#225;n narancss&#225;rga f&#233;ny derengett, az els&#337; csillagok pedig sorra felragyogtak. A h&#225;z ablak&#225;b&#243;l meleg f&#233;ny sz&#369;r&#337;d&#246;tt ki. Minden elcsendesedett, &#233;s a kertet bet&#246;lt&#246;tte a nyugodt &#233;jszaka.</p></section>
-  <section><strong>4. Hanger&#337; &#233;s hangs&#250;lyv&#225;lt&#225;s</strong><p>Most egy kicsit halkabban besz&#233;lek, azt&#225;n ism&#233;t visszat&#233;rek a megszokott hanger&#337;mh&#246;z. A hangom term&#233;szetes, nyugodt &#233;s j&#243;l &#233;rthet&#337;. Ez a felv&#233;tel seg&#237;t meg&#337;rizni a besz&#233;dem jellegzetes hangz&#225;s&#225;t.</p></section>
-</div>
-<div class="row" style="margin-top:10px"><button id="recordVoiceBtn" type="button">Felvétel indítása</button><button id="stopRecordBtn" class="secondary" type="button" disabled>Felvétel leállítása</button></div>
-<div class="small" id="recordState" aria-live="polite">A felvételhez engedélyezd a mikrofon használatát. HTTPS-en vagy localhoston működik.</div>
-<audio id="recordPreview" controls hidden style="width:100%"></audio>
+<p class="hint">A hangminták ezen a PC-n maradnak. Csendes helyen, háttérzaj és zene nélkül olvasd fel a teljes mintaszöveget természetes hangon. Ne suttogj és ne színészkedj; tartsd a mikrofont kényelmes, állandó távolságban.</p>
+<div class="voiceSample" id="voiceSampleText" aria-label="Felolvasand&#243; hangminta"><h3>Felolvasand&#243; mintasz&#246;veg</h3><p class="voiceSampleIntro">R&#246;gz&#237;tsd a hat szekci&#243;t k&#252;l&#246;n-k&#252;l&#246;n, mindegyiket saj&#225;t felv&#233;tellel. A rendszer a hat felv&#233;telb&#337;l egyetlen hangprofilt k&#233;sz&#237;t. B&#225;rmelyik szekci&#243;t &#250;jra felveheted an&#233;lk&#252;l, hogy a t&#246;bbit elvesz&#237;ten&#233;d.</p><section><strong>1. Term&#233;szetes besz&#233;d</strong><p>J&#243; est&#233;t! Ezt a sz&#246;veget az&#233;rt olvasom fel, hogy a rendszer megismerje a hangom jellegzetes hangz&#225;s&#225;t. K&#233;nyelmesen &#252;l&#246;k, a mikrofont&#243;l megfelel&#337; t&#225;vols&#225;got tartok, &#233;s &#250;gy besz&#233;lek, ahogy a mindennapokban szoktam. Nem kell k&#252;l&#246;n&#246;sen sz&#233;pen vagy &#252;nnep&#233;lyesen besz&#233;lnem. A legjobb, ha nyugodt, egyenletes &#233;s term&#233;szetes marad a hangom.</p></section>
+<section><strong>2. Le&#237;r&#243; sz&#246;veg</strong><p>A kiskert v&#233;g&#233;ben egy &#246;reg di&#243;fa &#225;llt. Reggelente madarak &#233;nekeltek az &#225;gai k&#246;z&#246;tt, d&#233;lut&#225;n pedig a levelek halkan susogtak a sz&#233;lben. Egy nap apr&#243; s&#252;n baktatott el&#337; a bokrok al&#243;l. Meg&#225;llt, k&#246;r&#252;ln&#233;zett, majd &#243;vatosan tov&#225;bbindult a puha avaron. A ker&#237;t&#233;s mellett sz&#237;nes vir&#225;gok ny&#237;ltak, a kerti &#250;ton pedig apr&#243; kavicsok csillogtak az es&#337; ut&#225;n. A t&#225;volb&#243;l egy kutya ugat&#225;sa hallatszott, azt&#225;n ism&#233;t csend lett.</p></section>
+<section><strong>3. P&#225;rbesz&#233;d &#233;s k&#233;rd&#233;sek</strong><p>&ndash; Vajon merre vezet ez az &#246;sv&#233;ny? &ndash; k&#233;rdezte a s&#252;n.<br>&ndash; A nagy t&#246;lgyf&#225;hoz, azt&#225;n le a patakhoz &ndash; felelte egy k&#237;v&#225;ncsi v&#246;r&#246;sbegy.<br>&ndash; &#201;s messze van m&#233;g?<br>&ndash; Nincs olyan messze, csak figyeld az &#250;t menti jeleket!<br>A s&#252;n elmosolyodott. &ndash; Akkor induljunk egy&#252;tt! De v&#225;rj csak, mit hallott&#225;l az el&#337;bb? Mintha valaki a nevemet mondta volna.</p></section>
+<section><strong>4. V&#225;ltozatos hangok &#233;s hangs&#250;lyok</strong><p>P&#233;ter p&#233;nteken friss p&#233;ks&#252;tem&#233;nyt &#233;s h&#225;rom pog&#225;cs&#225;t v&#225;s&#225;rolt. A csomagban alma, k&#246;rte, sz&#337;l&#337; &#233;s egy kis csokol&#225;d&#233; lapult. Azt&#225;n meg&#225;llt, &#233;s hangosan felolvasta a cetlit: &bdquo;K&#233;rlek, hozz m&#233;g vizet, n&#233;h&#225;ny szem di&#243;t &#233;s egy &#252;veg sz&#246;rp&#246;t!&rdquo; A szavakat tiszt&#225;n ejtem ki, a mondat v&#233;g&#233;n pedig hagyom term&#233;szetesen lecsengeni a hangomat.</p></section>
+<section><strong>5. Nyugodt, esti hangulat</strong><p>Kint lassan este lett. Az &#233;g alj&#225;n narancss&#225;rga f&#233;ny derengett, az els&#337; csillagok pedig sorra felragyogtak. A h&#225;z ablak&#225;b&#243;l meleg f&#233;ny sz&#369;r&#337;d&#246;tt ki. Bent valaki becsukta a k&#246;nyvet, elpakolta a j&#225;t&#233;kokat, &#233;s j&#243; &#233;jszak&#225;t k&#237;v&#225;nt. A kert elcsendesedett, a f&#225;k lombja alig mozdult. Minden a hely&#233;re ker&#252;lt, &#233;s lassan bek&#246;sz&#246;nt&#246;tt a nyugodt &#233;jszaka.</p></section>
+<section><strong>6. Kifejez&#337; besz&#233;d</strong><p>Most egy kicsit lelkesebben mondom ezt a mondatot: siker&#252;lt, megtal&#225;ltuk a helyes utat! Ut&#225;na visszat&#233;rek a megszokott, nyugodt hanger&#337;mh&#246;z. Egy k&#233;rd&#233;s lehet k&#237;v&#225;ncsi, egy kijelent&#233;s hat&#225;rozott, egy t&#246;rt&#233;net pedig csendes &#233;s megnyugtat&#243;. A hangom term&#233;szetes marad akkor is, ha v&#225;ltozik a mondatok ritmusa vagy hangs&#250;lya. K&#246;sz&#246;n&#246;m, hogy v&#233;gigolvastam ezt a sz&#246;veget.</p></section></div>
+<div class="small" id="sectionProgress" aria-live="polite">0 / 6 szekci&#243; r&#246;gz&#237;tve</div>
+<div class="row" style="margin-top:8px"><button id="createSectionVoiceBtn" type="button" disabled>Hangprofil l&#233;trehoz&#225;sa a 6 felv&#233;telb&#337;l</button></div>
+<div class="small" id="sectionRecordState" aria-live="polite">V&#225;lassz egy szekci&#243;t, majd r&#246;gz&#237;tsd &#233;s hallgasd vissza.</div>
 <div class="row">
  <div><label for="voiceName">Profil neve / új hang neve</label><input id="voiceName" type="text" maxlength="40" value="Apa" placeholder="Pl. Apa, Anya, Nagyi"></div>
  <div style="display:flex;align-items:end"><button id="renameVoiceBtn" class="secondary" type="button">Átnevezés</button></div>
@@ -164,8 +162,7 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <div class="row" style="margin-top:8px">
  <button id="deleteVoiceBtn" class="secondary" type="button">Profil törlése</button>
 </div>
-<label for="voiceFile">Új hangminta hozzáadása (M4A, MP3, WAV, AAC, OGG)</label><input id="voiceFile" type="file" accept="audio/*"><div class="small" id="voiceFileName">Nincs kiválasztott fájl.</div>
-<div class="row" style="margin-top:12px"><button id="uploadBtn">Új hangprofil mentése</button></div>
+<div class="globalSampleRow"><label for="voiceFile">Globális hangminta hozzáadása / cseréje</label><input id="voiceFile" type="file" accept="audio/*"></div>
 <div id="voiceState">Hangprofilok betöltése…</div><div id="uploadMessage" class="small" aria-live="polite"></div>
 <p class="small">A felvétel ezen a PC-n marad, nem kerül felhőbe.</p>
 </details>
@@ -248,7 +245,7 @@ audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inl
 <div id="storageFiles" style="margin-top:12px"></div>
 <div id="storageMessage" class="small" aria-live="polite"></div>
 </section>
-<footer class="small">Prototype · A történet a helyi Ollama modellen készül. A hanggenerálás ezen a PC-n fut.</footer>
+<footer class="small">A történeteket elsődlegesen a Google Gemini készíti; szükség esetén a helyi Ollama modell veszi át. A hanggenerálás ezen a PC-n fut.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -505,54 +502,92 @@ async function refresh(){
   if(s.story_provider==="ollama"&&!s.story_ready)$("message").textContent="A helyi mesemodell ("+s.story_model+") nem érhető el. Ellenőrizd, hogy fut-e az Ollama.";
  }catch(e){engineDiag="API: OFFLINE";engineHealthy=false;engineChecking=false;renderTopDiag();}
 }
-$("voiceFile").addEventListener("change",()=>{const f=$("voiceFile").files[0];$("voiceFileName").textContent=f?("Kiválasztva: "+f.name+" · "+(f.size/1024/1024).toFixed(2)+" MB"):"Nincs kiválasztott fájl."; $("message").textContent=f?"Fájl kiválasztva. Most nyomd meg a Hangminta mentése gombot.":"";});
+$("voiceFile").addEventListener("change",uploadGlobalVoiceSample);
 $("intensity").addEventListener("input",updateIntensity);
 $("story").addEventListener("input",()=>{updateCount();scheduleDraft();});
 updateIntensity();updateCount();
-let voiceRecorder=null,voiceStream=null,voiceChunks=[];
-$("recordVoiceBtn").addEventListener("click",async()=>{
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$("recordState").textContent="A böngésző nem támogatja a mikrofonos felvételt.";return;}
+const adminSectionRecordings = new Array(6).fill(null);
+let adminRecorder=null,adminStream=null,adminChunks=[],adminActiveSection=-1,adminUploadBusy=false;
+function updateAdminSectionProgress(){
+ const count=adminSectionRecordings.filter(Boolean).length;
+ $("sectionProgress").textContent=count+" / 6 szekció rögzítve";
+ $("createSectionVoiceBtn").disabled=count!==6;
+ document.querySelectorAll(".adminVoiceSectionControls").forEach((box,index)=>box.querySelector(".sectionStatus").textContent=adminSectionRecordings[index]?"Felvétel kész":"Nincs felvétel");
+}
+document.querySelectorAll("#voiceSampleText section").forEach((section,index)=>{
+ const controls=document.createElement("div");controls.className="adminVoiceSectionControls";controls.style.marginTop="9px";
+ const status=document.createElement("span");status.className="sectionStatus small";status.textContent="Nincs felvétel";
+ const row=document.createElement("div");row.className="sectionControlRow";
+ const record=document.createElement("button");record.type="button";record.className="secondary";record.textContent="Felvétel indítása";record.onclick=()=>startAdminSectionRecording(index);
+ const clear=document.createElement("button");clear.type="button";clear.className="secondary";clear.textContent="Felvétel törlése";clear.disabled=true;clear.onclick=()=>clearAdminSectionRecording(index);
+ row.append(record,clear);controls.append(status,row);section.append(controls);
+});
+function clearAdminSectionRecording(index){
+ if(adminRecorder&&adminRecorder.state!=="inactive"&&adminActiveSection===index)return;
+ adminSectionRecordings[index]=null;
+ const section=document.querySelectorAll("#voiceSampleText section")[index],player=section.querySelector("audio.sectionPreview");
+ if(player){if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.remove();}
+ const buttons=section.querySelectorAll(".sectionControlRow button");
+ buttons[0].textContent="Felvétel indítása";buttons[0].disabled=false;buttons[0].onclick=()=>startAdminSectionRecording(index);buttons[1].disabled=true;
+ updateAdminSectionProgress();$("sectionRecordState").textContent=(index+1)+". szekció felvétele törölve.";
+}
+async function startAdminSectionRecording(index){
+ if(adminRecorder&&adminRecorder.state!=="inactive"){if(adminActiveSection===index)adminRecorder.stop();return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$("sectionRecordState").textContent="A böngésző nem támogatja a mikrofonos rögzítést.";return;}
  try{
-  voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  adminActiveSection=index;
+  adminStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(x=>MediaRecorder.isTypeSupported(x));
-  voiceRecorder=mime?new MediaRecorder(voiceStream,{mimeType:mime}):new MediaRecorder(voiceStream);
-  voiceChunks=[];voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceChunks.push(e.data);};
-  voiceRecorder.onstop=()=>{
-   const type=voiceRecorder.mimeType||"audio/webm",ext=type.includes("mp4")?"m4a":"webm";
-   const blob=new Blob(voiceChunks,{type}),file=new File([blob],"voice-recording."+ext,{type});
-   const transfer=new DataTransfer();transfer.items.add(file);$("voiceFile").files=transfer.files;
-   $("voiceFileName").textContent="Mikrofonfelvétel: "+(blob.size/1024/1024).toFixed(2)+" MB";
-   $("recordPreview").src=URL.createObjectURL(blob);$("recordPreview").hidden=false;
-   $("recordState").textContent="Felvétel kész. Hallgasd vissza, majd mentsd el az Új hangprofil mentése gombbal.";
-   voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;
+  adminRecorder=mime?new MediaRecorder(adminStream,{mimeType:mime}):new MediaRecorder(adminStream);
+  adminChunks=[];adminRecorder.ondataavailable=e=>{if(e.data.size)adminChunks.push(e.data);};
+  adminRecorder.onstop=()=>{
+   const blob=new Blob(adminChunks,{type:adminRecorder.mimeType||"audio/webm"});
+   if(blob.size<1000){$("sectionRecordState").textContent="A felvétel túl rövid vagy üres. Vedd fel újra.";}
+   else{
+    adminSectionRecordings[adminActiveSection]=blob;
+    const section=document.querySelectorAll("#voiceSampleText section")[adminActiveSection];
+    let player=section.querySelector("audio.sectionPreview");if(!player){player=document.createElement("audio");player.className="sectionPreview";player.controls=true;section.append(player);}
+    if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.dataset.url=URL.createObjectURL(blob);player.src=player.dataset.url;
+    $("sectionRecordState").textContent=(adminActiveSection+1)+". szekció rögzítve. Hallgasd vissza, vagy vedd fel újra.";
+   }
+   const active=adminActiveSection,buttons=document.querySelectorAll(".adminVoiceSectionControls")[active].querySelectorAll(".sectionControlRow button");
+   buttons[0].textContent="Új felvétel";buttons[0].disabled=false;buttons[0].onclick=()=>startAdminSectionRecording(active);buttons[1].disabled=!adminSectionRecordings[active];
+   adminStream?.getTracks().forEach(t=>t.stop());adminStream=null;adminRecorder=null;updateAdminSectionProgress();
   };
-  voiceRecorder.start();$("recordVoiceBtn").disabled=true;$("stopRecordBtn").disabled=false;
-  $("recordState").textContent="Felvétel folyamatban… Olvasd fel a fenti szöveget természetes tempóban.";
- }catch(e){$("recordState").textContent="Mikrofonhiba: "+e.message+" — ellenőrizd a böngésző mikrofonengedélyét és a biztonságos kapcsolatot.";}
+  adminRecorder.start();
+  const button=document.querySelectorAll(".adminVoiceSectionControls")[index].querySelector(".sectionControlRow button");
+  button.textContent="Felvétel leállítása";button.onclick=()=>{if(adminRecorder&&adminRecorder.state!=="inactive")adminRecorder.stop();};
+  $("sectionRecordState").textContent=(index+1)+". szekció felvétele folyamatban…";
+ }catch(e){$("sectionRecordState").textContent="Mikrofonhiba: "+e.message+". Ellenőrizd a mikrofonengedélyt és használd HTTPS-en vagy localhoston.";}
+}
+$("createSectionVoiceBtn").addEventListener("click",async()=>{
+ if(adminSectionRecordings.some(x=>!x))return;
+ const fd=new FormData();fd.append("name",$("voiceName").value.trim()||"My voice");
+ adminSectionRecordings.forEach((blob,index)=>{const ext=blob.type.includes("mp4")?"mp4":"webm";fd.append("files",new File([blob],"section-"+(index+1)+"."+ext,{type:blob.type}));});
+ const btn=$("createSectionVoiceBtn");btn.disabled=true;$("sectionRecordState").textContent="Combining the six sections and saving the voice profile...";
+ try{
+  const r=await fetch("/api/voice/sections",{method:"POST",body:fd,cache:"no-store"});const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
+  if(!r.ok)throw Error(d.detail||("HTTP "+r.status));
+  await loadVoices(d.active_voice_id);await refresh();
+  $("sectionRecordState").textContent="Voice profile saved from six sections ("+d.duration+" mp).";
+  adminSectionRecordings.fill(null);
+  document.querySelectorAll("#voiceSampleText audio.sectionPreview").forEach(a=>{if(a.dataset.url)URL.revokeObjectURL(a.dataset.url);a.remove();});
+  document.querySelectorAll(".adminVoiceSectionControls").forEach((box,i)=>{const buttons=box.querySelectorAll(".sectionControlRow button");buttons[0].textContent="Felvétel indítása";buttons[0].onclick=()=>startAdminSectionRecording(i);buttons[1].disabled=true;});
+  updateAdminSectionProgress();
+ }catch(e){$("sectionRecordState").textContent="Save error: "+e.message;updateAdminSectionProgress();}
 });
-$("stopRecordBtn").addEventListener("click",()=>{
- if(voiceRecorder&&voiceRecorder.state!=="inactive"){voiceRecorder.stop();$("recordState").textContent="Felvétel lezárása…";}
- $("recordVoiceBtn").disabled=false;$("stopRecordBtn").disabled=true;
-});
-$("uploadBtn").addEventListener("click",async()=>{
- if(voiceUploadBusy)return;
- const f=$("voiceFile").files[0];
- if(!f){$("message").textContent="Előbb válassz ki egy hangfelvételt.";return;}
- if(f.size<5000||f.size>25*1024*1024){$("message").textContent="A fájl mérete legyen 5 KB és 25 MB között.";return;}
- voiceUploadBusy=true;$("uploadBtn").disabled=true;$("message").textContent="Feltöltés és hangminta feldolgozása…";
+async function uploadGlobalVoiceSample(){
+ if(adminUploadBusy)return;const f=$("voiceFile").files[0];if(!f)return;
+ if(f.size<5000||f.size>25*1024*1024){$("uploadMessage").textContent="A fájl mérete legyen 5 KB és 25 MB között.";$("voiceFile").value="";return;}
+ adminUploadBusy=true;$("voiceFile").disabled=true;$("uploadMessage").textContent="Globális hangminta feltöltése és feldolgozása…";
  try{
   const fd=new FormData();fd.append("file",f);fd.append("name",$("voiceName").value.trim()||"Saját hang");
-  const r=await fetch("/api/voice",{method:"POST",body:fd,cache:"no-store"});
-  const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
-  if(!r.ok)throw Error(d.detail||("HTTP "+r.status+": "+raw.slice(0,300)));
-  if(!d.ok)throw Error("A szerver nem erősítette meg a mentést.");
-  await loadVoices(d.active_voice_id);
-  $("message").textContent="Új hangprofil mentve. Ellenőrzés a szerveren…";
-  await refresh();
-  $("message").textContent="Sikeres feltöltés. Az új hangprofil aktív."; $("uploadMessage").textContent="Sikeres feltöltés ("+d.duration+" mp): "+d.voice.name;
- }catch(e){$("voiceState").textContent="A hangminta nincs elmentve."; $("uploadMessage").textContent="Feltöltési hiba: "+e.message; $("message").textContent="Feltöltési hiba: "+e.message;}
- finally{voiceUploadBusy=false;$("uploadBtn").disabled=false;}
-});
+  const r=await fetch("/api/voice",{method:"POST",body:fd,cache:"no-store"}),raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
+  if(!r.ok)throw Error(d.detail||("HTTP "+r.status+": "+raw.slice(0,300)));if(!d.ok)throw Error("A szerver nem erősítette meg a mentést.");
+  await loadVoices(d.active_voice_id);await refresh();$("uploadMessage").textContent="Globális hangminta mentve és aktiválva: "+d.voice.name+" ("+d.duration+" mp).";
+ }catch(e){$("uploadMessage").textContent="Feltöltési hiba: "+e.message;}
+ finally{adminUploadBusy=false;$("voiceFile").disabled=false;$("voiceFile").value="";}
+}
 
 let adminCharacters=[];
 function renderStoryCharacterChecks(){

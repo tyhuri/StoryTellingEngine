@@ -1,7 +1,7 @@
 import os, sys, uuid, threading, subprocess, json, urllib.request, urllib.error, hashlib, traceback, gc, time, shutil
 from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import imageio_ffmpeg
@@ -129,13 +129,24 @@ def load_tts():
 @app.on_event("startup")
 def load_model():
     # Keep startup light: the shared LLM can use the GPU until speech synthesis is requested.
-    print(f"Story Engine ready; XTTS loads on first playback; story model: {STORY_MODEL}", flush=True)
+    active_story_provider = "gemini" if GEMINI_API_KEY and STORY_PROVIDER == "gemini" else "ollama"
+    active_story_model = GEMINI_MODEL if active_story_provider == "gemini" else STORY_MODEL
+    print(f"Story Engine ready; XTTS loads on first playback; story provider: {active_story_provider} ({active_story_model})", flush=True)
     cloudflared = ROOT / "bin" / "cloudflared.exe"
     if cloudflared.is_file():
-        # Keep a temporary Quick Tunnel available while the custom hostname is pending.
-        # The named tunnel remains independently managed by its Scheduled Task.
-        threading.Thread(target=sharing.start_tunnel, args=(cloudflared,), daemon=True).start()
-        print("Cloudflare Quick Tunnel fallback starting in background", flush=True)
+        def start_quick_tunnel_fallback():
+            # Do not create a random temporary hostname when the permanent named
+            # tunnel is already healthy. Keep Quick Tunnel only as a real fallback.
+            try:
+                named = cloudflare_tunnel.status()
+                if named.get("running"):
+                    print("Cloudflare named tunnel is online; skipping Quick Tunnel fallback", flush=True)
+                    return
+            except Exception as exc:
+                print(f"Cloudflare named tunnel status unavailable: {exc}", flush=True)
+            sharing.start_tunnel(cloudflared)
+            print("Cloudflare Quick Tunnel fallback starting in background", flush=True)
+        threading.Thread(target=start_quick_tunnel_fallback, daemon=True).start()
     else:
         print("Cloudflare sharing unavailable: bin/cloudflared.exe not installed", flush=True)
 
@@ -174,8 +185,11 @@ def set_resource_mode(payload: dict, request: Request):
     return {"ok": True, "mode": resource_mode, "tts_loaded": tts is not None}
 
 @app.get("/")
-def home():
-    # Port 8787 is dedicated to StoryTellingEngine; serve the admin app at root.
+def home(request: Request):
+    # Public Cloudflare hostname opens the guest experience, never the LAN admin UI.
+    # Direct LAN access keeps the admin dashboard at the root.
+    if sharing.is_cloudflare_request(request):
+        return RedirectResponse("/guest", status_code=302)
     return FileResponse(ROOT / "static" / "index.html")
 
 @app.get("/app")
@@ -183,8 +197,11 @@ def storytelling_app():
     return FileResponse(ROOT / "static" / "index.html")
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "StoryTellingEngine", "story_model": STORY_MODEL,
-            "speech_model_loaded": tts is not None, "resource_mode": resource_mode}
+    active_story_provider = "gemini" if GEMINI_API_KEY and STORY_PROVIDER == "gemini" else "ollama"
+    active_story_model = GEMINI_MODEL if active_story_provider == "gemini" else STORY_MODEL
+    return {"ok": True, "service": "StoryTellingEngine", "story_provider": active_story_provider,
+            "story_model": active_story_model, "speech_model_loaded": tts is not None,
+            "resource_mode": resource_mode}
 
 @app.get("/admin/users")
 @app.get("/users")
@@ -233,12 +250,15 @@ def share_settings(request: Request):
         named = {}
     named_url = ("https://" + named["hostname"]) if named.get("hostname") else ""
     quick_url = (urls[-1] if urls else status["url"]) if status["running"] else ""
-    # Never advertise an old trycloudflare URL after its connector has stopped.
+    # Prefer the stable named tunnel whenever it is healthy. Use a Quick Tunnel
+    # only as a fallback, and never advertise a configured-but-stopped hostname.
+    preferred_url = named_url if named.get("running") and named_url else quick_url
+    temporary_url = bool(quick_url and preferred_url == quick_url)
     return {"enabled": sharing.read_state()["enabled"],
             "tunnel_running": bool(named.get("running") or status["running"]),
-            "url": quick_url or named_url,
+            "url": preferred_url,
             "quick_url": quick_url,
-            "temporary_url": bool(quick_url),
+            "temporary_url": temporary_url,
             "error": named.get("error", status["error"]),
             "tunnel_configured": named.get("configured", False),
             "tunnel_state": named.get("state", "UNKNOWN"),
@@ -458,9 +478,12 @@ def create_story(req: StoryRequest):
             f"megjelenés={str(ch.get('appearance',''))[:700]}; "
             f"szerep={str(ch.get('role',''))[:700]}"
         )
-    character_guidance = ("\nA történet kötelező, visszatérő szereplői:\n" + "\n".join(character_lines) +
-        "\nMindegyik megadott karakter szerepeljen a történetben, a neve és tulajdonságai maradjanak következetesek. "
-        "Ne olvaszd össze őket, ne cseréld le őket, és ne változtasd meg a kapcsolataikat.") if character_lines else ""
+    character_guidance = ("\nKarakter-referenci\u00e1k (nem k\u00f6telez\u0151 tulajdons\u00e1glista):\n" + "\n".join(character_lines) +
+        "\nA kiv\u00e1lasztott karaktereket a t\u00f6rt\u00e9nethez ill\u0151en szerepeltesd, \u00e9s tartsd k\u00f6vetkezetesen a nev\u00fcket, alapvet\u0151 identit\u00e1sukat "
+        "\u00e9s kapcsolataikat. A le\u00edr\u00e1sok, szem\u00e9lyis\u00e9gjegyek, k\u00fcls\u0151 jellemz\u0151k \u00e9s szerepek opcion\u00e1lis h\u00e1tt\u00e9r-inform\u00e1ci\u00f3k "
+        "\u00e9s inspir\u00e1ci\u00f3k, nem k\u00f6telez\u0151 elemek. Csak azokat a r\u00e9szleteket haszn\u00e1ld, amelyek term\u00e9szetesen illenek a jelenethez vagy a cselekm\u00e9nyhez. Ne "
+        "eml\u00edtsd vagy hangs\u00falyozd az \u00f6sszes profilr\u00e9szletet. Ne er\u0151ltess egyetlen r\u00e9szletet sem puszt\u00e1n az\u00e9rt, mert szerepel a profilban. "
+        "Ne mosd \u00f6ssze a karaktereket, \u00e9s ne v\u00e1ltoztasd meg az identit\u00e1sukat vagy a kapcsolataikat.") if character_lines else ""
     language = {"hu":"magyarul", "en":"in English", "de":"auf Deutsch", "pl":"po polsku", "cs":"česky", "fr":"en français", "es":"en español", "it":"in italiano", "pt":"em português", "tr":"Türkçe", "nl":"in het Nederlands", "ru":"по-русски"}.get(req.language, "magyarul")
     prompt = f"""Írj egy teljes, eredeti, felolvasható gyermekmesét {language}.
 Téma: {req.theme}{character_guidance}
@@ -470,7 +493,7 @@ Terjedelem: körülbelül {words}.
 Izgalmi szint: {intensity}
 Követelmények:
 - Előbb tervezz magadban egyszerű, követhető cselekményt: ki a főszereplő, mit szeretne, mi akadályozza, hogyan oldja meg, és mi változik a végére.
-- A megadott témát, szereplőket és motívumokat ténylegesen építsd be. Ne cseréld le az állatfajokat vagy a szereplők szerepét, és ne hagyj ki kért elemet.
+- A megadott téma és a kifejezetten kért történetelemek legyenek a cselekmény alapjai. A kiválasztott karaktereket a történethez illően szerepeltesd, de a karakterprofilok opcionális inspirációk: csak a jelenethez illő tulajdonságokat használd, ne próbáld mindegyiket bemutatni. Ne zsúfold tele a történetet profilrészletekkel. A megjelenő karakterek identitását, faját és kapcsolatait ne változtasd meg.
 - Legyen eleje, közepe és kerek, kielégítő lezárása; a végén minden fontos konfliktus oldódjon meg.
 - Az értékek a szereplők döntésein és tettein keresztül jelenjenek meg, ne tanmeseként vagy kioktató felsorolásként.
 - Kifejezetten természetes, mai magyar prózát írj. Olyan mondatokat használj, amelyeket egy magyar szülő magától is mondana vagy felolvasna.
@@ -496,8 +519,9 @@ A válasz legelső sora önálló, rövid és találó cím legyen. A cím után
             "A párbeszédek legyenek rövidek, életszerűek és a szereplők személyiségéhez illők; "
             "a magyar párbeszéd központozását helyesen használd. "
             "Ne ismételd ugyanazt a gondolatot más szavakkal, és ne töltsd ki a terjedelmet üres körmondatokkal. "
-            "Tartsd meg következetesen az összes megadott szereplőt, állatfajt, nevet, kapcsolatot és eseményt; "
-            "ne cserélj le és ne találj ki főszereplőt. "
+            "A kiválasztott karakterek szerepeljenek a történetben, de a profiljukban megadott részletek opcionálisak. "
+            "Csak a történet szempontjából releváns tulajdonságokat használd; ne erőltesd az összes jellemző bemutatását. "
+            "A megjelenő karakterek neve, identitása, faja és kapcsolatai maradjanak következetesek. "
             "Mielőtt válaszolsz, csendben ellenőrizd és javítsd a teljes szöveget: "
             "olvasd úgy, mintha egy magyar gyermekkönyv-szerkesztő hangosan felolvasná; "
             "írd át a döcögős, idegenszerű mondatokat, javítsd a nyelvtant, a párbeszédeket, "
@@ -545,8 +569,10 @@ A válasz legelső sora önálló, rövid és találó cím legyen. A cím után
                 "Correct grammar, spelling, case endings, word choice, dialogue punctuation, awkward "
                 "collocations, unnatural sentence order, and any accidental foreign-language words. "
                 "For Hungarian, write idiomatic contemporary Hungarian throughout; never leave English "
-                "connectors or translated phrasing in the text. Preserve every character, species, name, "
-                "event, relationship and essential plot point. Do not invent a new problem or change the "
+                "connectors or translated phrasing in the text. Preserve the identity, species, names and "
+                "relationships of characters who appear, plus all essential events and plot points. Keep selected characters, "
+                "but treat their profile details as optional references: retain or mention traits only when naturally relevant. "
+                "Do not force every profile detail into the story. Do not invent a new problem or change the "
                 "story's meaning. Keep the requested age and approximate length. Ensure the story has a "
                 "complete, satisfying final paragraph and ends with a complete sentence, never a comma "
                 "or unfinished thought. Return the full corrected story including its title, and nothing else."
@@ -773,6 +799,67 @@ def delete_voice(voice_id: str):
     if active == voice_id:
         _set_active_voice(profiles[0]["id"] if profiles else "")
     return {"ok": True, "deleted": voice_id, "remaining": len(profiles)}
+
+@app.post("/api/voice/sections")
+async def upload_voice_sections(files: list[UploadFile] = File(...), name: str = Form("Saj?t hang")):
+    if len(files) != 6:
+        raise HTTPException(400, "A hangprofilhoz mind a 6 szekci? felv?tele sz?ks?ges.")
+    name = name.strip()[:40]
+    if not name:
+        raise HTTPException(400, "Adj nevet a hangprofilnak.")
+    sources = []
+    converted = DATA / f"voice_sections_{uuid.uuid4().hex}.wav"
+    try:
+        total_bytes = 0
+        for index, upload in enumerate(files):
+            raw = await upload.read()
+            total_bytes += len(raw)
+            if len(raw) < 1000:
+                raise HTTPException(400, f"A {index + 1}. szekci? felv?tele ?res vagy t?l r?vid.")
+            if total_bytes > 25 * 1024 * 1024:
+                raise HTTPException(400, "A felv?telek ?sszm?rete legfeljebb 25 MB lehet.")
+            suffix = Path(upload.filename or "recording.webm").suffix.lower()
+            if suffix not in (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac", ".webm", ".mp4"):
+                suffix = ".audio"
+            source = DATA / f"voice_section_{uuid.uuid4().hex}{suffix}"
+            source.write_bytes(raw)
+            sources.append(source)
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        args = [ffmpeg, "-y"]
+        for source in sources:
+            args += ["-i", str(source)]
+        filters, labels = [], []
+        for index in range(len(sources)):
+            filters.append(f"[{index}:a]aresample=24000,aformat=sample_fmts=s16:channel_layouts=mono[a{index}]")
+            labels.append(f"[a{index}]")
+        filters.append("".join(labels) + f"concat=n={len(sources)}:v=0:a=1[out]")
+        args += ["-filter_complex", ";".join(filters), "-map", "[out]", "-c:a", "pcm_s16le", str(converted)]
+        result = subprocess.run(args, capture_output=True, text=True, timeout=180)
+        if result.returncode != 0 or not converted.exists():
+            raise ValueError(result.stderr[-700:])
+        import soundfile as sf
+        info = sf.info(str(converted))
+        if info.duration < 4 or info.duration > 600:
+            raise HTTPException(400, "Az ?sszef?z?tt felv?tel 4-600 m?sodperc k?z?tti legyen.")
+        voice_id = uuid.uuid4().hex
+        filename = f"{voice_id}.wav"
+        converted.replace(VOICES / filename)
+        profiles = _read_voice_profiles()
+        profile = {"id": voice_id, "name": name, "filename": filename, "duration": round(info.duration, 1),
+                   "created_at": __import__("datetime").datetime.now().isoformat(), "sections": len(files)}
+        profiles.append(profile)
+        _write_voice_profiles(profiles)
+        _set_active_voice(voice_id)
+        return {"ok": True, "duration": round(info.duration, 1), "voice": profile, "active_voice_id": voice_id}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(400, "A hangszekci?k ?sszef?z?se sikertelen: " + str(exc)[:250])
+    finally:
+        for source in sources:
+            source.unlink(missing_ok=True)
+        converted.unlink(missing_ok=True)
+
 
 @app.post("/api/voice")
 async def upload_voice(file: UploadFile = File(...), name: str = Form("Saját hang")):
@@ -1379,6 +1466,75 @@ async def guest_upload_voice(request: Request, file: UploadFile = File(...), nam
         source.unlink(missing_ok=True)
         converted.unlink(missing_ok=True)
 
+
+@app.post("/public-api/voice/sections")
+async def guest_upload_voice_sections(request: Request, files: list[UploadFile] = File(...), name: str = Form("Saját hang")):
+    uid = guest_user(request)
+    if not sharing.allow_rate(sharing.client_ip(request), "voice_upload", limit=6):
+        raise HTTPException(429, "Túl sok hangminta-feltöltés. Próbáld újra később.")
+    profiles = _guest_voice_profiles(uid)
+    if len(profiles) >= 3:
+        raise HTTPException(409, "Egy fiókhoz legfeljebb 3 hangprofil tartozhat.")
+    if len(files) != 6:
+        raise HTTPException(400, "A hangprofilhoz mind a 6 szekció felvétele szükséges.")
+    name = name.strip()[:40]
+    if not name:
+        raise HTTPException(400, "Adj nevet a hangprofilnak.")
+    sources = []
+    converted = DATA / f"guest_voice_sections_{uuid.uuid4().hex}.wav"
+    try:
+        total_bytes = 0
+        for index, upload in enumerate(files):
+            raw = await upload.read()
+            total_bytes += len(raw)
+            if len(raw) < 1000:
+                raise HTTPException(400, f"A {index + 1}. szekció felvétele üres vagy túl rövid.")
+            if total_bytes > 25 * 1024 * 1024:
+                raise HTTPException(400, "A felvételek összmérete legfeljebb 25 MB lehet.")
+            suffix = Path(upload.filename or "recording.webm").suffix.lower()
+            if suffix not in (".wav", ".mp3", ".m4a", ".aac", ".ogg", ".flac", ".webm", ".mp4"):
+                suffix = ".audio"
+            source = DATA / f"guest_section_{uuid.uuid4().hex}{suffix}"
+            source.write_bytes(raw)
+            sources.append(source)
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        args = [ffmpeg, "-y"]
+        for source in sources:
+            args += ["-i", str(source)]
+        filters = []
+        labels = []
+        for index in range(len(sources)):
+            filters.append(f"[{index}:a]aresample=24000,aformat=sample_fmts=s16:channel_layouts=mono[a{index}]")
+            labels.append(f"[a{index}]")
+        filters.append("".join(labels) + f"concat=n={len(sources)}:v=0:a=1[out]")
+        args += ["-filter_complex", ";".join(filters), "-map", "[out]", "-c:a", "pcm_s16le", str(converted)]
+        result = subprocess.run(args, capture_output=True, text=True, timeout=180)
+        if result.returncode != 0 or not converted.exists():
+            raise ValueError(result.stderr[-700:])
+        import soundfile as sf
+        info = sf.info(str(converted))
+        if info.duration < 4 or info.duration > 600:
+            raise HTTPException(400, "Az összefűzött felvétel 4-600 másodperc közötti legyen.")
+        voice_id = uuid.uuid4().hex
+        filename = f"voice_{voice_id}.wav"
+        folder = guest_accounts.USERS_DIR / uid
+        folder.mkdir(parents=True, exist_ok=True)
+        converted.replace(folder / filename)
+        profile = {"id": voice_id, "name": name, "filename": filename, "duration": round(info.duration, 1),
+                   "created_at": __import__("datetime").datetime.now().isoformat(), "sections": len(files)}
+        profiles.append(profile)
+        _write_guest_voice_profiles(uid, profiles)
+        _set_guest_active_voice(uid, voice_id)
+        return {"ok": True, "duration": round(info.duration, 1), "voice": profile,
+                "active_voice_id": voice_id, "remaining_slots": 3 - len(profiles)}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(400, "A hangszekciók összefűzése sikertelen: " + str(exc)[:250])
+    finally:
+        for source in sources:
+            source.unlink(missing_ok=True)
+        converted.unlink(missing_ok=True)
 @app.post("/public-api/stories")
 def guest_save_story(payload: dict, request: Request):
     uid=guest_user(request)

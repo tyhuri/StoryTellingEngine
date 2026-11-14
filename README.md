@@ -60,10 +60,27 @@ The key is only read by the server and must never be placed in browser code or
 committed to Git. Email delivery remains disabled until BREVO_API_KEY is set.
 Use a real, monitored BREVO_REPLY_TO mailbox if replies should be handled.
 
-## Public site and health check
+## Local and public URLs (HTTP / HTTPS)
 
-The root route serves the Tyhuri project landing page. The StoryTellingEngine
-operator UI is available at /app, and registered guests use /guest.
+StoryTellingEngine listens on port 8787 using plain HTTP:
+- Host PC: `http://localhost:8787`
+- Trusted LAN devices: `http://192.168.1.89:8787` (use the PC's current LAN IP)
+
+The root route opens the admin dashboard for localhost/LAN access; `/app` is
+an equivalent admin entry point. The Uvicorn listener on port 8787 does not
+speak TLS, so do not open `https://192.168.1.89:8787` or
+`https://localhost:8787`.
+
+For browser-trusted HTTPS, use the Cloudflare named-tunnel hostname:
+- Public guest site: `https://story.tyhuri.hu/guest`
+- Public hostname root: redirects to `/guest`
+- Public access is restricted to guest routes by the Cloudflare access middleware.
+
+Cloudflare terminates HTTPS and forwards requests to
+`http://127.0.0.1:8787`; no TLS certificate or private key is stored in the
+application. Keep the named tunnel running and the sharing gate enabled.
+The Quick Tunnel is only a temporary fallback when the named tunnel is offline.
+
 The /health endpoint returns a compact service status document.
 
 Run a local health check from PowerShell:

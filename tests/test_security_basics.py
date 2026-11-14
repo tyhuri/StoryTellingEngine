@@ -57,6 +57,25 @@ class SharingSecurityTests(unittest.TestCase):
         self.assertTrue(sharing.allow_rate("new-ip", "new-action", limit=1, window_seconds=60))
         self.assertNotIn(("old-ip", "old-action"), sharing._rate_windows)
 
+    def test_public_voice_sections_route_is_allowed_through_cloudflare(self):
+        import asyncio
+        from unittest.mock import patch
+        request = SimpleNamespace(
+            client=SimpleNamespace(host="127.0.0.1"),
+            headers={"cf-connecting-ip": "203.0.113.7"},
+            url=SimpleNamespace(path="/public-api/voice/sections"),
+        )
+        reached = []
+        async def call_next(_request):
+            reached.append(True)
+            return "ok"
+        with patch.object(sharing, "is_cloudflare_request", return_value=True), \
+             patch.object(sharing, "is_lan_request", return_value=False), \
+             patch.object(sharing, "read_state", return_value={"enabled": True}):
+            result = asyncio.run(sharing.cloudflare_gate(request, call_next))
+        self.assertEqual(result, "ok")
+        self.assertEqual(reached, [True])
+
 
 if __name__ == "__main__":
     unittest.main()
