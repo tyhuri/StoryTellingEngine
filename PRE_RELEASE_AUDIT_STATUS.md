@@ -150,3 +150,14 @@ Three isolated temporary-directory tests were added for archive integrity/conten
 ### Restore readiness
 
 Production and development backup creation and integrity checks are covered. A fully rehearsed operator restore against a disposable isolated instance remains outstanding. No live restore was attempted. The repository still lacks a single, explicit step-by-step restore runbook; add/review one before release.
+
+
+## Backup/recovery and public error hardening — 2026-11-15
+
+- Added `RESTORE_RUNBOOK.md` on this release-preparation branch. It separates development and production recovery, verifies ZIP/SQLite integrity, stages restores on the target volume, requires a pre-restore backup, and documents rollback and post-restore checks. It is an operator procedure, not an automated restore script.
+- Development backup creation is now fail-closed and verifies the SQLite snapshot and resulting ZIP, matching the production backup's safety posture.
+- Added isolated development-backup tests. The full local test suite now contains **38 passing tests**.
+- Guest-facing story, speech and voice-upload processing errors now return generic messages rather than exposing upstream model diagnostics, FFmpeg stderr or local paths. Diagnostic details remain in server logs. Three regression tests cover this behavior.
+- The working copy's README has a deployment-description inconsistency that still needs reconciliation: one section says the apex/www landing site is served by Cloudflare Pages, while another says those hostnames route to the development application on port 8787. The actual DNS/Cloudflare route must be confirmed before editing this statement.
+
+No production instance was restarted or modified. No live backup was restored. The local changes remain uncommitted in the dirty working tree.
