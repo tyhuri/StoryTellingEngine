@@ -112,3 +112,41 @@ Verification after the edit:
 - `git diff --check`: PASS.
 
 **Deployment status:** local source only. No running service was restarted, no live instance was changed by this edit, and no commit/push/merge was made. The fix remains part of the already-dirty local working tree and must be reviewed and included deliberately during release integration.
+
+
+## Further remediation pass — 2026-11-15
+
+### Public error-detail disclosure corrected locally
+
+The public guest routes could expose internal diagnostics in error responses:
+- story-generation failures could include upstream model response details;
+- speech-generation failures could include exception details;
+- guest voice upload/replacement/section-concatenation failures could include FFmpeg stderr, local paths or other processing diagnostics.
+
+The local working copy now logs the diagnostic detail server-side and returns generic Hungarian error messages to guests. Expected client-side 4xx validation messages remain intact.
+
+Three regression tests were added for server-error sanitization, preservation of client validation errors, and generic handling of unexpected exceptions.
+
+### Development backup integrity corrected locally
+
+The development backup script previously allowed a ZIP to be produced when the required SQLite database was missing, and did not verify the resulting archive. It now:
+- fails closed if the development data directory or required database is missing;
+- uses SQLite online backup and checks `PRAGMA integrity_check`;
+- verifies ZIP integrity and confirms the database is present;
+- removes an incomplete archive if backup/verification fails;
+- retains the existing 21-day pruning behavior.
+
+Three isolated temporary-directory tests were added for archive integrity/content, missing-database failure, and retention pruning. No live backup archive or user data was modified by these tests.
+
+### Verification after both remediation changes
+
+- Full unittest suite: **38 passed, 0 failures/errors**.
+- Python compilation: PASS for changed application/backup modules.
+- Middleware integration checks for early maintenance 503 and unauthenticated production API 401 responses: PASS.
+- Public error-sanitization regression tests: PASS.
+- Development and production backup tests use temporary data roots and pass.
+- `git diff --check`: PASS (Git emits existing LF-to-CRLF working-copy warnings only).
+
+### Restore readiness
+
+Production and development backup creation and integrity checks are covered. A fully rehearsed operator restore against a disposable isolated instance remains outstanding. No live restore was attempted. The repository still lacks a single, explicit step-by-step restore runbook; add/review one before release.
