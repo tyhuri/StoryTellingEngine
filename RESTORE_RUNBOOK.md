@@ -27,7 +27,7 @@ $Archive = Get-ChildItem .\backups-prod\storytellingengine-production-*.zip |
     Select-Object -First 1
 if (-not $Archive) { throw "No production backup found." }
 
-$Stage = Join-Path $env:TEMP ("ste-restore-prod-" + [guid]::NewGuid().ToString("N"))
+$Stage = Join-Path (Join-Path $Root "backups-prod") ("restore-staging-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $Stage | Out-Null
 Expand-Archive -LiteralPath $Archive.FullName -DestinationPath $Stage
 
@@ -45,7 +45,7 @@ $Archive = Get-ChildItem .\backups\storytellingengine-*.zip |
     Select-Object -First 1
 if (-not $Archive) { throw "No development backup found." }
 
-$Stage = Join-Path $env:TEMP ("ste-restore-dev-" + [guid]::NewGuid().ToString("N"))
+$Stage = Join-Path (Join-Path $Root "backups") ("restore-staging-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $Stage | Out-Null
 Expand-Archive -LiteralPath $Archive.FullName -DestinationPath $Stage
 
@@ -115,7 +115,7 @@ $Rollback = Join-Path $Root ("data-prod.pre-restore-" + (Get-Date -Format "yyyyM
 if (Test-Path $Target) {
     Move-Item -LiteralPath $Target -Destination $Rollback
 }
-Move-Item -LiteralPath $Stage -Destination $Target
+# Stage and target are on the same volume; the directory rename avoids a cross-volume copy.\nMove-Item -LiteralPath $Stage -Destination $Target
 ```
 
 For development, use `data`, a rollback name beginning `data.pre-restore-`, and the staged development archive.
