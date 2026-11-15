@@ -96,3 +96,19 @@ The published privacy notice was compared with the account, email, AI-provider, 
 - The notice explicitly says account deletion does not retroactively remove already-created backup archives, and notes that log retention is not uniformly defined. This is consistent with the current backup design.
 - **Owner confirmation required before release:** the public notice currently publishes the data controller's full postal address. Confirm that this is the correct address and that publishing it is intentional. The address is not reproduced in this audit report.
 - This is an implementation consistency review, not a legal GDPR assessment. The stated legal bases, controller details, processor terms, and international-transfer wording should receive appropriate legal review before a public launch.
+
+
+### Local remediation applied — security response headers
+
+The confirmed early-response header defect was corrected in the local working copy of `app.py`:
+- Added one shared response-header function.
+- Applied it to all six early JSON/HTML response paths and normal responses.
+- API responses now consistently receive `Cache-Control: no-store` and `Pragma: no-cache`, in addition to the four existing security headers.
+
+Verification after the edit:
+- `py_compile`: PASS.
+- Full unittest suite: 32 passed, 0 failures/errors.
+- Direct middleware integration checks: maintenance-mode 503 responses and production unauthenticated API 401 responses carry the expected headers.
+- `git diff --check`: PASS.
+
+**Deployment status:** local source only. No running service was restarted, no live instance was changed by this edit, and no commit/push/merge was made. The fix remains part of the already-dirty local working tree and must be reviewed and included deliberately during release integration.
