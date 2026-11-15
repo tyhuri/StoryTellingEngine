@@ -86,3 +86,13 @@ Consequently, these responses do not consistently receive the configured `X-Cont
 - Guest session tokens are stored as SHA-256 hashes, have a seven-day expiry, and password reset revokes existing sessions. Admin sessions have an eight-hour expiry and are also stored as token hashes.
 - Guest story, character, voice-profile and audio access paths reviewed use account ownership checks. No cross-account disclosure was established by this source review; the manual two-account isolation test remains required.
 - Email delivery is disabled in development by default and production-enabled only when configured by environment. Brevo API errors are logged server-side; client responses are generic for account recovery.
+
+
+### Privacy-notice review
+
+The published privacy notice was compared with the account, email, AI-provider, storage and backup implementation reviewed so far.
+
+- The notice's descriptions of local XTTS processing, Gemini/Ollama text generation, Brevo transactional email, account-scoped local storage, session lifetimes, and separate 21-day development/production backup jobs broadly match the inspected implementation.
+- The notice explicitly says account deletion does not retroactively remove already-created backup archives, and notes that log retention is not uniformly defined. This is consistent with the current backup design.
+- **Owner confirmation required before release:** the public notice currently publishes the data controller's full postal address. Confirm that this is the correct address and that publishing it is intentional. The address is not reproduced in this audit report.
+- This is an implementation consistency review, not a legal GDPR assessment. The stated legal bases, controller details, processor terms, and international-transfer wording should receive appropriate legal review before a public launch.
