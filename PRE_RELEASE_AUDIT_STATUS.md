@@ -166,3 +166,35 @@ No production instance was restarted or modified. No live backup was restored. T
 ### Scheduled continuation
 
 A recurring ChatGPT audit task has been configured to continue the STE pre-release audit every four hours. It inherits the current conversation's execution environment; the next scheduled check is shown by the automation scheduler. If the Desktop Commander computer is disconnected or unavailable at a scheduled run, that run must report the limitation rather than claim to have inspected the local checkout. The recurring task is not a Windows scheduled task and does not wake the PC.
+
+
+## Routing and scheduled-task verification — 2026-11-15
+
+### Cloudflare routing investigation
+
+- The local `.cloudflared/config.yml` contains a catch-all ingress service pointing to `http://127.0.0.1:8788`; it does not contain hostname-specific ingress rules.
+- The Windows Cloudflare Tunnel task invokes `cloudflared tunnel run storytelling-engine` using that config. The task is S4U and was running during inspection.
+- DNS resolution for `tyhuri.hu`, `www.tyhuri.hu`, and `story.tyhuri.hu` returned Cloudflare anycast A/AAAA addresses. Those answers confirm proxied Cloudflare DNS, but do not identify whether each hostname is routed through Pages or a Tunnel.
+- The public pages could not be independently inspected with the available web fetch path during this pass. No Cloudflare dashboard/API route inventory was available.
+- **Conclusion: apex/www origin remains unverified.** The README contradiction is real, but neither statement should be selected as authoritative until the Cloudflare dashboard's Pages custom-domain and Tunnel published-hostname configuration is checked. No DNS or tunnel configuration was changed.
+
+Cloudflare documents that a published Tunnel application maps a public hostname to a local service; a tunnel's local connector configuration alone does not prove the complete public hostname inventory. See [Cloudflare Tunnel routing](https://developers.cloudflare.com/tunnel/concepts/routing/).
+
+### Scheduled-task recheck
+
+- Cloudflare Tunnel: S4U; currently running.
+- Health monitor: Interactive; Ready; last result 0.
+- Development backup: Interactive; Ready; last result 0.
+- Production backup: Interactive; Ready; last result 0.
+
+This confirms the three application maintenance/backup tasks still depend on an interactive logon. The existing recommendation remains: do not change them to S4U until mapped-drive availability and task execution context are deliberately validated.
+
+### Current repository state
+
+The active checkout remains `feat/tyhuri-main-landing`, tracking its remote branch. The working tree still contains staged, modified, and untracked files. No Git state-changing operation was performed during this pass.
+
+### Audit limitations
+
+- Public HEAD checks did not return a usable response in this pass; previously recorded successful public GET checks remain the evidence for guest/privacy/liveness routes.
+- No dependency vulnerability scanner is installed in the project environment. No package installation was performed.
+- No Cloudflare configuration, task definition, DNS record, service, account, or application data was modified.
