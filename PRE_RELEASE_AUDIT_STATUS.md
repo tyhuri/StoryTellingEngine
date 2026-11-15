@@ -198,3 +198,54 @@ The active checkout remains `feat/tyhuri-main-landing`, tracking its remote bran
 - Public HEAD checks did not return a usable response in this pass; previously recorded successful public GET checks remain the evidence for guest/privacy/liveness routes.
 - No dependency vulnerability scanner is installed in the project environment. No package installation was performed.
 - No Cloudflare configuration, task definition, DNS record, service, account, or application data was modified.
+
+
+## Dependency vulnerability assessment — 2026-11-15
+
+The project virtual environment was queried directly (read-only). Installed versions match the pinned `requirements.txt`:
+
+| Package | Installed version |
+|---|---:|
+| FastAPI | 0.115.12 |
+| Starlette | 0.46.2 |
+| python-multipart | 0.0.20 |
+| Transformers | 4.57.1 |
+| Uvicorn | 0.34.2 |
+
+### Confirmed dependency exposures
+
+**HIGH — Starlette CVE-2025-62727 (unauthenticated denial of service)**
+
+- Installed Starlette 0.46.2 is in the affected range (>=0.39.0 and <0.49.1).
+- The application mounts `StaticFiles` and uses `FileResponse`, the response paths identified in the advisory.
+- Fixed in Starlette 0.49.1.
+- References: https://nvd.nist.gov/vuln/detail/CVE-2025-62727 and https://github.com/advisories/GHSA-7f5h-v6xp-fcq8
+
+**HIGH — Starlette CVE-2026-48818 (Windows UNC-path SSRF / NTLM credential exposure)**
+
+- Installed Starlette 0.46.2 is affected: the advisory covers versions through 1.0.1 and is fixed in 1.1.0.
+- The application runs on Windows and mounts Starlette `StaticFiles`; the advisory explicitly identifies this default configuration as affected.
+- Fixed in Starlette 1.1.0.
+- Reference: https://security-tracker.debian.org/tracker/CVE-2026-48818
+
+**HIGH — python-multipart multipart parser denial-of-service exposures**
+
+- Installed 0.0.20 predates the fixes for CVE-2026-40347 (fixed in 0.0.26) and CVE-2026-42561 (fixed in 0.0.27).
+- This dependency is used for multipart upload handling. These are relevant to the application's public upload surface.
+- References: https://security-tracker.debian.org/tracker/CVE-2026-40347 and https://security-tracker.debian.org/tracker/CVE-2026-42561
+
+**CONDITIONAL — Transformers CVE-2025-14930**
+
+- Installed Transformers 4.57.1 is listed as affected for GLM4 weight deserialization.
+- The described vulnerable model-loading path is GLM4-specific; the application's configured XTTS speech model is not GLM4. This is not currently classified as an exploitable STE path, but model-loading inputs and any future Transformers model support should be reviewed.
+- Reference: https://nvd.nist.gov/vuln/detail/CVE-2025-14930
+
+### Remediation direction (not applied)
+
+- Upgrade FastAPI to a current release that supports Starlette 1.x, then resolve and pin Starlette >=1.1.0. FastAPI release notes record Starlette 1.0+ support beginning with FastAPI 0.133.0; the current release notes list FastAPI 0.162.2. Verify the exact dependency constraints and Python compatibility before selecting the target.
+- Upgrade python-multipart to >=0.0.27.
+- Re-run the full unit/integration suite, multipart upload tests, static file delivery tests, Windows-specific path tests, and XTTS model startup/synthesis tests in an isolated environment before touching either running instance.
+- Do not force-upgrade Starlette alone under FastAPI 0.115.12: that FastAPI version's dependency range does not support the Starlette 1.x line.
+- No packages were installed, upgraded, or downgraded. No service was restarted.
+
+**Release impact: NO-GO.** These are confirmed installed-version exposures, not evidence of exploitation. Dependency remediation and regression testing are required before public release.
