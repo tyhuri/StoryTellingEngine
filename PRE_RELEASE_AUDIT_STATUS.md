@@ -56,3 +56,33 @@ The read-only `security-audit.ps1` progressed through secret hygiene, response h
 - No commits or merges to the active local working branch.
 - No release tag, deployment, or public release.
 - No destructive tests against real accounts or production user content.
+
+
+## Additional audit pass — 2026-11-15
+
+### Confirmed additional results
+
+- Re-verified the latest development backup: ZIP integrity passed, SQLite integrity returned `ok`, and all expected account tables were present.
+- Re-verified the latest production backup: ZIP integrity passed, SQLite integrity returned `ok`, and all expected account tables were present.
+- Confirmed both backup sets currently exist locally (3 development archives, 5 production archives). They are stored on the same Y: drive, so this is not an independent disaster-recovery copy.
+- Tracked-source secret-pattern scan returned no matches for the tested API-key/private-key/password patterns. This is a heuristic scan, not proof that no secrets exist.
+- `pip-audit` and Safety are not installed in the project virtual environment. No packages were installed during this audit.
+- Re-ran `git diff --check`: PASS. Current checkout has 39 changed/staged/untracked paths; no cleanup was performed.
+
+### Confirmed security hardening defect
+
+The HTTP middleware in `app.py` adds security headers only after `call_next(request)`. Several early-return branches bypass that header-setting block, including:
+- maintenance-mode 503 responses for guest pages and public APIs;
+- unauthenticated production `/api/*` 401 responses;
+- production `/api/resource-mode` 404 responses;
+- production origin-check 403 responses;
+- unauthenticated production static-HTML 404 responses.
+
+Consequently, these responses do not consistently receive the configured `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy` headers; early public API maintenance responses also bypass the middleware's no-store cache headers. This is a confirmed consistency/hardening defect, not evidence of an authentication bypass. No code was changed because the local checkout contains substantial unrelated uncommitted work; the fix should be isolated and regression-tested before release.
+
+### Additional review observations
+
+- Guest password-reset requests return the same generic response whether an eligible account exists or not; rate limits are present on registration, login, verification, reset, email changes and resend flows.
+- Guest session tokens are stored as SHA-256 hashes, have a seven-day expiry, and password reset revokes existing sessions. Admin sessions have an eight-hour expiry and are also stored as token hashes.
+- Guest story, character, voice-profile and audio access paths reviewed use account ownership checks. No cross-account disclosure was established by this source review; the manual two-account isolation test remains required.
+- Email delivery is disabled in development by default and production-enabled only when configured by environment. Brevo API errors are logged server-side; client responses are generic for account recovery.
