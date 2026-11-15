@@ -161,3 +161,8 @@ Production and development backup creation and integrity checks are covered. A f
 - The working copy's README has a deployment-description inconsistency that still needs reconciliation: one section says the apex/www landing site is served by Cloudflare Pages, while another says those hostnames route to the development application on port 8787. The actual DNS/Cloudflare route must be confirmed before editing this statement.
 
 No production instance was restarted or modified. No live backup was restored. The local changes remain uncommitted in the dirty working tree.
+
+
+### Scheduled continuation
+
+A recurring ChatGPT audit task has been configured to continue the STE pre-release audit every four hours. It inherits the current conversation's execution environment; the next scheduled check is shown by the automation scheduler. If the Desktop Commander computer is disconnected or unavailable at a scheduled run, that run must report the limitation rather than claim to have inspected the local checkout. The recurring task is not a Windows scheduled task and does not wake the PC.
