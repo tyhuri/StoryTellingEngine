@@ -152,6 +152,8 @@ Only after successful validation and owner acceptance:
 
 ## Recovery limitations
 
-Current scheduled backup archives are stored on the same Y: drive as the application. A failure of that drive can destroy both the application data and its backups. Maintain a separate encrypted offline or trusted off-site copy before relying on these archives for disaster recovery.
+Current scheduled backup archives are stored on the same Y: drive as the application. A failure of that drive can destroy both the application data and its backups. The owner explicitly accepts this limitation for the free v1.0 release and defers encrypted offline/off-site replication to v1.1. These archives must not be represented as off-site disaster recovery.
 
-A restore has not been rehearsed against a disposable full application instance as part of this audit. The archive/SQLite integrity tests are not a substitute for that end-to-end restore rehearsal.
+**Rehearsal evidence (2026-11-15):** a disposable development restore was exercised in the isolated Codex audit worktree with synthetic account/story data. The ZIP and SQLite integrity checks passed; the staged archive contained the synthetic account, story, sharing configuration and voice marker; the staged directory was swapped into a disposable app data path; the prior target remained intact as the rollback copy; and the application module loaded against the restored data with both health functions returning OK. No live database or service was used.
+
+The disposable restore rehearsal did not start Uvicorn or exercise a real HTTP request because socket operations were blocked in that execution environment. A later controlled production rollout verified the live application's local health endpoint and public HTTP routes, but it was not a full restore-from-archive HTTP rehearsal. Off-site replication remains deferred by owner decision; current archives share the application's Y: drive.

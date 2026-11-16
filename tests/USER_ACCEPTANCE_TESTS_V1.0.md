@@ -139,10 +139,10 @@
 
 ### UAT-033 — Speech synthesis and playback
 - [ ] Check health/status for `speech_model_loaded`.
-- [ ] If true, generate audio from a short story and a longer story.
+- [ ] Attempt audio generation from a short story and a longer story even if the initial status is false; XTTS loads lazily on demand, so allow the normal model initialization period.
 - [ ] Play, pause, seek, download and replay the generated audio.
 - [ ] Listen for clipped sentence endings, missing tail audio, silence, distortion and pronunciation issues.
-- **Expected:** audio is complete, correctly associated with the story and downloadable. If `speech_model_loaded=false`, mark **blocked** and do not treat the feature as passed.
+- **Expected:** audio is complete, correctly associated with the story and downloadable. If generation fails after the normal initialization attempt, record **blocked** with the visible error and sanitized health status; do not treat the feature as passed.
 
 ## E. Account isolation and security boundaries
 
@@ -207,7 +207,7 @@
 
 ## Known pre-existing blocker
 
-- XTTS reports `speech_model_loaded=false` in current development and production health because loading is lazy/on-demand. An isolated CUDA smoke test passed: XTTS-v2 initialized on the GTX 1070 and generated a valid 11.43-second Hungarian WAV from the built-in female voice. UAT-033 remains untested until the owner verifies the authenticated guest UI flow, playback, saved audio, and download in the running application. Do not mark the full audio workflow accepted based only on the isolated synthesis test.
+- XTTS has reported `speech_model_loaded=false` in development/production health because loading is lazy/on-demand. A local audit record documents an isolated CUDA smoke test: XTTS-v2 initialized on a GTX 1070 and generated a valid 11.43-second Hungarian WAV from the built-in female voice. UAT-033 remains untested until the owner verifies the authenticated guest UI flow, playback, saved audio, and download in the running application. Do not mark the full audio workflow accepted based only on the isolated synthesis test.
 
 ## Sign-off
 

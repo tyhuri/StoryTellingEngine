@@ -4,6 +4,18 @@ Updated: 2026-11-15 (v1.0 audit resumed)
 
 This list tracks the findings from the read-only dev/prod, public-site, email-provider and functional audit. Do not treat a passing unit test as proof of full browser or production integration.
 
+## Latest isolated release-hardening verification — 2026-11-15
+
+- [x] Verified the existing checkout remains at `release/ste-v1.0-rc1` / `9987fdf` and retained all pre-existing modified/untracked files. All release work remains in the physically separate `work/ste-v1.0-release-hardening` worktree.
+- [x] Fresh candidate checks: isolated dependency imports and CUDA availability passed; `pip check` passed; `pip-audit --local` found no known vulnerabilities (CUDA Torch/torchaudio not auditable through PyPI); all 46 unit/integration tests passed; Python `compileall` and candidate `git diff --check` passed.
+- [x] Fresh read-only security audit passed with 0 failures and 0 warnings. Both local STE health routes and public guest/health routes returned 200. Production listens on loopback `127.0.0.1:8788`; development listens on `0.0.0.0:8787`.
+- [x] Fixed `deployment-audit.ps1` to inspect production health/listener state and public STE routes, verify the public unauthenticated admin denial includes all six expected security/cache headers, rely on the running named-tunnel task plus healthy public routes when process details are hidden, and return non-zero on audit failures/warnings.
+- [x] Committed the deployment-audit and release-evidence update as `706e504` (`Verify production deployment audit routes`) on the isolated work branch. This commit contains audit tooling and documentation only; it does not change application runtime code.
+- [!] Live production `GET /api/admin/users` returns 401 without `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control`, or `Pragma`. Source and candidate regression coverage exist; production still needs the controlled, owner-approved rollout/restart to load them.
+- [ ] Re-run the refreshed deployment audit after a controlled rollout; expect current public admin-header check to fail until the live service loads the fix.
+- [ ] Owner UAT, authenticated UI audio, off-site backup, unattended task decision, production package/code verification, and release approval remain open. Do not mark these complete from automated tests.
+- [ ] GPT review has not been received. Upload `release-prompts/01-gpt-first-release-review.md` to the existing StoryTellingEngine release-coordination chat and submit manually if GPT feedback is required; Codex has not sent or invoked GPT for this review.
+
 ## Completed in this pass
 
 - [x] Rechecked the working tree and confirmed the current branch is `feat/tyhuri-main-landing`; no commit or deployment was made.
@@ -155,3 +167,81 @@ This list tracks the findings from the read-only dev/prod, public-site, email-pr
 - [x] No running STE process, database, persistent audio output or user data was modified. Development and production health continue to report `speech_model_loaded=false` as expected because each service loads XTTS lazily.
 - [ ] Owner UI acceptance remains: generate/play/download speech from the authenticated guest workspace and verify saved story/audio behavior. The isolated test does not replace UAT-033.
 - [ ] Scheduled tasks remain Interactive logon. Last results for daily backup and production backup were 0; health monitor last result was 0. No principal changes made.
+
+## 2026-11-15 isolated Codex continuation — dependency advisories
+
+- [x] Reviewed current GitHub advisories. Starlette 1.1.0 is within the affected range for GHSA-82w8-qh3p-5jfq (fixed in 1.3.1); python-multipart 0.0.27 is affected by GHSA-5rvq-cxj2-64vf (fixed in 0.0.30) and GHSA-v9pg-7xvm-68hf (fixed in 0.0.31).
+- [x] Updated only the isolated worktree's requirements to Starlette 1.3.1 and python-multipart 0.0.33; FastAPI remains 0.133.0. The 0.0.33 release supports Python 3.11 and includes additional upload/decoding fixes. No packages were installed in the original `.venv` or production.
+- [x] Added `requirements-test.txt` for the ASGI test client, without adding test-only dependencies to production requirements.
+- [x] Fresh isolated environment installed `requirements-test.txt` and the CUDA 12.1 PyTorch/torchaudio pair specified separately in `setup.ps1`. `pip check` passed; FastAPI, Starlette, multipart, Coqui TTS, Torch and Torchaudio imports passed; CUDA was available. The original `.venv` and production remain untouched.
+- [x] Added `tests/test_response_security_headers.py`; the early unauthenticated production admin API 401 has the expected security and no-cache headers in the isolated middleware test.
+- [x] The full 46-test unittest suite passed (0 failures) in the clean isolated environment. This included end-to-end in-process ASGI multipart tests for single-file and six-section uploads using the candidate parser, FFmpeg conversion, synthetic data paths and cleanup checks.
+- [x] Reworked the admin 401 regression to use the complete ASGI middleware stack through `TestClient`; all expected security and cache headers passed.
+- [x] Remediated isolated dependency scan findings: candidate now pins Transformers 5.10.4 and Hugging Face Hub 1.33.0 (Coqui TTS 0.28.0 release notes support Transformers 5.1+), and setup-script pip/setuptools/wheel upgrades completed in the isolated environment. Full `pip-audit --local` reports no known vulnerabilities; full requirements resolver, `pip check`, Coqui/Torch imports and all 46 tests pass. XTTS synthesis under the new Transformers version remains unverified because the isolated worktree has no model cache; owner audio acceptance remains open.
+
+
+## 2026-11-15 — owner decisions recorded
+
+- [x] Owner accepts same-drive local backups for the free v1.0 release; encrypted off-site backup is deferred. Keep the disaster-recovery limitation explicit; do not configure a new destination in this release.
+- [x] Owner accepts Interactive-logon scheduled tasks for v1.0. Do not change task principals. Document that backups and monitoring are not guaranteed to run while Windows is logged out.
+- [!] Production public unauthenticated admin endpoint still returns 401 without the six expected security/cache headers. Candidate source test passes; live service has not loaded the fix. Remains a P1 release gate.
+- [ ] Owner UAT remains outstanding, including authenticated audio generation/playback/save/download, cross-account isolation, desktop/mobile workflow and Reply-To routing.
+
+
+## 2026-11-15 — rollout and production verification
+
+- [x] Resolved the candidate XTTS compatibility issue: Transformers 5.10.4 requires the newer Torch dtype used by its model-loading path. Updated the candidate and setup script to Torch/torchaudio 2.7.1+cu126; GTX 1070 CUDA and real Hungarian XTTS synthesis now pass.
+- [x] Created and verified the pre-rollout production data backup and saved the previous package inventory plus requirements/setup files.
+- [x] Staged the verified release environment, swapped it into the active production checkout with the previous environment preserved for rollback, and restarted both STE instances.
+- [x] Local and public smoke checks pass, including production loopback binding, named tunnel, guest/privacy/health routes and the unauthenticated admin 401 with all six security/cache headers.
+- [x] Refreshed deployment audit: 0 failures, 0 warnings.
+- [ ] Owner UAT remains outstanding; the release is deployed but not finally approved or Git-tagged/published.
+
+
+## 2026-11-15 — Guest workspace responsive regression (candidate only)
+
+- [x] Reproduced the narrow diagnostics collapse from the owner screenshot: four equal-width status columns plus `overflow-wrap:anywhere` allowed each card to become a very narrow vertical strip and push the selected page content below the visible area.
+- [x] Updated both guest workspace templates to size status cards to a 150px minimum track and wrap their text at word boundaries; the standalone Karakterek template retains its mobile 2-column and very-narrow 1-column breakpoints.
+- [x] Added regression coverage for responsive status sizing, readable text wrapping, and route-to-content mappings for Hangprofilok, Meseírás and Mesekönyvtár.
+- [x] Candidate test suite: 49/49 passed. Targeted responsive tests: 3/3 passed. `git diff --check`: passed (pre-existing line-ending notices only).
+- [ ] Browser-rendered desktop and narrow-width verification remains outstanding because the available browser control rejected a local preview URL. The uploaded screenshot was inspected; it shows the status-card collapse described above. Owner UAT should verify all four pages before release.
+- No deployment, restart, merge, push or tag was performed; production remains unchanged.
+
+
+## 2026-11-15 — Guest UI UAT regression fix (candidate only)
+
+- Owner reported that Hangprofilok, Meseírás and Mesekönyvtár displayed only the status/diagnostics panel, and that the Karakterek status panel collapsed into narrow vertical text at a narrow browser width.
+- Candidate changes: hardened the shared guest status panel width/grid/wrapping rules for embedded narrow viewports; added equivalent responsive status-grid safeguards to the standalone guest-characters page; normalized guest-page route aliases and made active-page visibility explicit with `aria-hidden` state.
+- Changed candidate files: `static/guest-app.html`, `static/guest-characters.html`.
+- Not deployed. Production remains unchanged pending verification and owner UAT.
+- Verification: running the candidate unittest suite; visual browser verification at desktop and narrow widths remains outstanding. Do not mark this UAT item passed until a browser retest confirms all four pages render their actual content.
+
+
+## 2026-11-15 — Guest UI blank-page regression
+- [x] Root cause identified: missing closing `</section>` for `#guestHome` nested all workspace pages inside home.
+- [x] Candidate HTML structure fixed; responsive diagnostics layout hardened on shared and standalone characters pages.
+- [x] Added DOM-structure/responsive regression tests.
+- [x] Browser verified all four pages at 1440 px and 390 px; 52/52 tests, compileall and diff check passed.
+- [ ] Owner to verify preview in their browser; only then consider a separately authorized production rollout.
+- [ ] Do not deploy this candidate patch yet.
+
+## 2026-11-15 — guest and admin UI UAT fixes (candidate only)
+
+- [x] Fixed guest route selection and status visibility so Hangprofilok, Meseírás and Mesekönyvtár show their own workflow content; Kezdőlap hides the status panel.
+- [x] Added Vissza/Következő navigation across Hangprofilok → Karakterek → Meseírás → Mesekönyvtár.
+- [x] Restored admin voice selection with the two built-in profiles plus any valid saved custom profiles; built-in profiles cannot be renamed or deleted.
+- [x] Standardized admin navigation on `/app`, `/characters` and `/admin/users`; fixed checkbox text alignment on Megosztás and Karbantartás.
+- [x] Candidate browser checked at desktop and 390px phone width; all guest pages show their content and the document has no horizontal overflow.
+- [x] Candidate automated suite: 61/61 passed; compile and diff checks passed.
+- [ ] Owner UAT on `http://127.0.0.1:8790` before any separate rollout. The preview uses isolated `.preview-data` and does not include the owner’s custom voice sample.
+- `/characters` remains the dedicated route because `/app` has no `page-characters` view; its navigation is now consistent with the admin pages.
+
+## 2026-11-15 — guest workflow copy and story-audio behavior (candidate only)
+
+- [x] Reordered the homepage description tiles to Hangprofilok → Karakterek → Meseírás → Mesekönyvtár.
+- [x] Unified guest sample upload/replace into one file picker. A built-in voice selection creates a new custom profile; selecting a custom profile replaces its sample in the same field, with a download-first confirmation. The guide recommends one 30–90 second sample of any text or separately recording the six supplied sections.
+- [x] Rewrote the character guide to explain that all filled fields reach the generator as optional references. The prompt uses relevant details naturally and does not force every trait into each story.
+- [x] Changed the button to “Felolvasás generálása”. Regenerating audio asks before replacing the current story audio; saving a loaded library story updates that row and its audio instead of creating a duplicate story.
+- [x] Candidate tests cover the character prompt, story update ownership and single-row update. Owner UAT remains open.
+- Note: the 30–90 second duration is a recommendation shown in the UI; the existing upload validator remains 4–600 seconds.
+- Final verification for the workflow refinements: **67/67 candidate tests passed**, Python compile passed, and `git diff --check` passed. Browser verified homepage tile order and guest screens at desktop and 390px widths.
