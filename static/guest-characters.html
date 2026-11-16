@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131c"><title>Storytime · Saját karakterek</title>
+<style>
+:root{color-scheme:dark;--line:#30394d;--muted:#aab4c7;--accent:#9bc4ff;--good:#8ee0b0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202b43 0,#10131c 58%);font:16px system-ui,sans-serif;color:#f3f5fa;min-height:100vh}
+main{width:min(920px,100%);margin:auto;padding:24px 18px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 8px}.sub,.hint,.muted{color:var(--muted);font-size:13px;line-height:1.5}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0 5px;scrollbar-width:none}nav a{flex:none;text-decoration:none;color:#dce7f8;background:#202b40;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:600}nav a[aria-current="page"]{background:#344967;border-color:#789bc9;color:#fff}.statusGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.statusGrid>div{border:1px solid var(--line);border-radius:10px;background:#101725;padding:9px;min-width:0}.statusGrid b,.statusGrid span{display:block}.statusGrid>div{transition:background .18s ease,border-color .18s ease}.statusGrid>div.state-ready{background:#142b27;border-color:#39765f}.statusGrid>div.state-pending{background:#2a241b;border-color:#79613b}.statusGrid b{display:flex;align-items:center;gap:5px}.statusGrid b .stateMark{font-size:12px;line-height:1}.statusGrid>div.state-ready b{color:#9ce5bd}.statusGrid>div.state-pending b{color:#e8c58a}.statusGrid b{font-size:10px;color:#a9cbff;margin-bottom:4px}.statusGrid span{font-size:12px;overflow-wrap:anywhere}.hidden{display:none!important}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.card{background:rgba(26,32,48,.96);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;min-width:0}
+.list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#111725;min-width:0}.head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.name{font-weight:700;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px;overflow-wrap:anywhere}.count{font-size:12px;color:var(--muted);white-space:nowrap}
+label{display:block;font-size:13px;color:#c6cede;margin:12px 0 6px}input,textarea{width:100%;border:1px solid var(--line);border-radius:11px;background:#111725;color:#f3f5fa;padding:12px;font:inherit}textarea{min-height:82px;resize:vertical;line-height:1.5}
+button{border:0;border-radius:11px;padding:12px 14px;font:600 14px system-ui;cursor:pointer;background:var(--accent);color:#101725;min-height:44px}button:disabled{opacity:.45}.secondary{background:#2b354a;color:#eef3ff}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1;min-width:90px}.formActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.state{min-height:20px;margin-top:10px;font-size:12px;color:var(--good)}.empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px}.auth{max-width:520px;margin:28px auto}.auth .row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hidden{display:none!important}
+@media(max-width:700px){main{padding:calc(12px + env(safe-area-inset-top)) 11px calc(30px + env(safe-area-inset-bottom))}.layout{grid-template-columns:1fr;gap:0}.card{padding:14px;margin:9px 0}.top{align-items:flex-start}nav{position:sticky;top:0;z-index:5;background:rgba(16,19,28,.95);backdrop-filter:blur(12px);margin:0 -11px;padding:9px 11px;border-bottom:1px solid var(--line)}.formActions{grid-template-columns:1fr}.auth .row{grid-template-columns:1fr}.actions button{min-width:0}.statusGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Consistent action spacing and touch targets across desktop and mobile. */
+button,.button,.cta{min-height:44px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;vertical-align:middle;transition:filter .15s ease,transform .15s ease}
+button:not(:disabled):hover{filter:brightness(1.08)}
+button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,.button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.row,.actions,.formActions,.sectionControlRow{column-gap:10px;row-gap:10px}
+.row button,.actions button,.formActions button{margin:0;min-width:0}
+@media(max-width:640px){
+  button,.button{min-height:46px;padding:11px 13px;font-size:14px}
+  .row{gap:10px}
+  .row:has(> :nth-child(3)){grid-template-columns:1fr}
+  .row:has(> :nth-child(3))>*{width:100%;grid-column:1/-1}
+  .actions,.formActions{gap:10px}
+  .actions button,.formActions button{width:100%;min-width:0}
+}
+
+/* Readability pass: larger descriptive copy with consistent indentation and spacing. */
+.sub,.hint,.muted{font-size:14px;line-height:1.7}.card>p.hint{margin:11px 0 17px;padding-left:13px;border-left:2px solid #435979}
+.meta{font-size:13px;line-height:1.7;margin-top:9px;padding-left:12px;border-left:2px solid #30394d}.item{padding:15px}.list{gap:12px}.empty{font-size:14px;line-height:1.7;padding:21px}.state{font-size:13px;line-height:1.6;margin-top:12px}
+@media(max-width:700px){.sub,.hint,.muted{font-size:14px}.meta{font-size:13px}.item{padding:14px}}
+
+/* Cross-page spacing pass: consistent field rhythm, action groups and safe touch targets. */
+button,.button,.cta{box-sizing:border-box;max-width:100%;min-width:0;min-height:44px;line-height:1.3;overflow-wrap:anywhere}
+button:focus-visible,.button:focus-visible,.cta:focus-visible{outline-offset:3px}
+.row,.actions,.formActions,.sectionControlRow,.toolbar{column-gap:12px;row-gap:12px}
+.card h2,.card h3,.panel h2,.panel h3,.section h2,.section h3{line-height:1.3}
+.card>p,.panel>p,.section>p{margin-top:8px;margin-bottom:14px}
+form input,form select,form textarea{max-width:100%;min-width:0}
+form label{line-height:1.4}
+form label input,form label select,form label textarea{margin-top:6px}
+form input+input,form select+select,form textarea+textarea{margin-top:10px}
+.card .row+.row,.card .actions+.actions,.card .formActions+.formActions,.panel .row+.row,.section .row+.row{margin-top:12px}
+.card button,.card .button,.card .cta,.panel button,.section button{margin-block:2px}
+nav a{line-height:1.35}
+@media(max-width:640px){
+ button,.button,.cta{min-height:46px;padding:11px 14px}
+ .row,.actions,.formActions,.sectionControlRow,.toolbar{row-gap:10px;column-gap:10px}
+ .card,.panel,.section{scroll-margin-top:72px}
+ .actions button,.formActions button{min-height:46px}
+}
+
+.card.auth .row{gap:12px}.card.auth label{display:block;margin:0 0 6px}.card.auth input{width:100%}#workspace .card>label{display:block;margin:14px 0 6px}#workspace .card>input,#workspace .card>textarea{display:block;width:100%;margin:0 0 12px}#workspace .card>textarea{min-height:100px}
+nav a{min-height:42px;display:inline-flex;align-items:center}
+@media(max-width:640px){.card.auth .actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.card.auth .actions button{width:100%;min-width:0}.card.auth .row>div{min-width:0}.card.auth input{width:100%;box-sizing:border-box}.top{flex-wrap:wrap;gap:12px}.top>div:last-child{text-align:left!important}}
+html,body{width:100%;max-width:100%;overflow-x:hidden}main{width:100%;max-width:100%;min-width:0}.top,.card,.row,.layout,.head{min-width:0;max-width:100%}.row>*{min-width:0;max-width:100%}input,select,textarea{box-sizing:border-box;max-width:100%}
+/* StoryTellingEngine service availability notice */
+#steServiceNotice{position:relative;z-index:30;width:min(900px,calc(100% - 28px));margin:14px auto 0;padding:13px 16px;border:1px solid #98713d;border-radius:12px;background:linear-gradient(135deg,#3a2c1d,#292235);color:#f5dfbd;font-size:14px;line-height:1.55;box-shadow:0 8px 24px #0003}
+#steServiceNotice[hidden]{display:none!important}
+.steNoticeRow{display:flex;align-items:center;gap:12px;min-width:0}
+.steNoticeIcon{flex:none;color:#ffd34e;font-size:27px;line-height:1;text-shadow:0 1px 8px #ffd34e44}
+.steNoticeCopy{flex:1;min-width:0}
+#steServiceTitle{display:block;margin-bottom:3px;font-size:14px;color:#ffe7bd}
+#steServiceMessage{display:block}
+#steRecoveryBtn{flex:none;min-width:170px;max-width:220px;padding:10px 13px;border:1px solid #b18b39;border-radius:10px;background:#5a4724;color:#fff0c2;font:650 12px/1.3 system-ui,sans-serif;cursor:pointer}
+#steRecoveryBtn:hover:not(:disabled){background:#70592a}
+#steRecoveryBtn:disabled{opacity:.65;cursor:not-allowed}
+#steRecoveryBtn.is-loading{display:inline-flex;align-items:center;justify-content:center;gap:9px;opacity:1;cursor:wait}
+#steRecoveryBtn.is-loading::before{content:"";display:inline-block;width:15px;height:15px;flex:none;border:2px solid #fff0c277;border-top-color:#fff0c2;border-right-color:#fff0c2;border-radius:50%;animation:steRecoverySpin .75s linear infinite}
+@keyframes steRecoverySpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#steRecoveryBtn.is-loading::before{animation-duration:1.8s}}
+#steRecoveryState{flex-basis:100%;margin-left:39px;color:#f2d9a6;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:640px){.steNoticeRow{align-items:flex-start;flex-wrap:wrap;gap:9px}.steNoticeCopy{flex:1 1 calc(100% - 42px)}#steRecoveryBtn{margin-left:39px;max-width:none;width:calc(100% - 39px)}#steRecoveryState{margin-left:39px}}
+
+/* Layout repair: restore each page intended content width after global overflow safeguards. */
+main{width:min(920px,calc(100% - 24px));max-width:920px;min-width:0;margin-left:auto;margin-right:auto}
+@media(max-width:640px){main{width:100%;max-width:100%;margin-left:auto;margin-right:auto}}
+/* Mobile containment: prevent flex/grid min-content sizing from widening the page. */
+@media(max-width:640px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ main{width:100%;max-width:100%;min-width:0;margin-left:auto;margin-right:auto}
+ .top{flex-wrap:wrap;align-items:flex-start}
+ .top>*{min-width:0;max-width:100%}
+ .top h1,.top .sub,.top .hint{overflow-wrap:anywhere}
+ .layout{grid-template-columns:minmax(0,1fr)}
+}
+/* Shared guest workspace navigation shell — matches guest-app.html */
+@media(min-width:1120px){
+ main{width:min(760px,calc(100vw - 260px));max-width:760px;margin-left:max(calc((100vw - 1080px)/2 + 240px),260px);margin-right:auto;padding:26px 18px 56px}
+ #guestNav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:140px;width:190px;max-height:calc(100vh - 164px);overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0 6px 0 0;margin:0;border:0;background:transparent;z-index:20}
+ #guestNav a{width:100%;white-space:normal;justify-content:flex-start;border-radius:10px}
+ #guestNav a[aria-current="page"]{background:#344967;border-color:#789bc9;color:#fff}
+}
+@media(max-width:1119px){#guestNav{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:20;margin:0 -12px 10px;padding:8px 12px 10px;background:rgba(16,19,28,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}#guestNav a{flex:0 0 auto;white-space:nowrap}}
+@media(max-width:640px){main{width:100%;max-width:100%;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom))}.top{margin-bottom:8px}}
+/* Hide navigation scrollbars while preserving touch/trackpad horizontal scrolling. */
+@media(max-width:1119px){nav.nav,body>main>nav,#guestNav{scrollbar-width:none;overscroll-behavior-x:contain}nav.nav::-webkit-scrollbar,body>main>nav::-webkit-scrollbar,#guestNav::-webkit-scrollbar{display:none}}
+</style></head><body>
+<aside id="steServiceNotice" role="region" aria-label="Szolgáltatás állapota" hidden><div class="steNoticeRow"><span class="steNoticeIcon" aria-hidden="true">⚠</span><div class="steNoticeCopy"><strong id="steServiceTitle"></strong><span id="steServiceMessage" aria-live="polite"></span></div><button id="steRecoveryBtn" type="button">Helyreállítási kísérlet</button><span id="steRecoveryState" role="status" aria-live="polite"></span></div></aside><main>
+<header class="top"><div><h1>Storytime</h1><div class="sub">Vendégfiók · saját mesék · saját hangprofil</div></div><div style="text-align:right"><div class="count" id="count">0 / 5</div><button id="logout" class="secondary" style="margin-top:7px">Kijelentkezés</button></div></header>
+<nav id="guestNav"><a id="homeLink" href="/guest">Kezdőlap</a><a data-auth-nav hidden href="/guest/voices">Hangprofilok</a><a data-auth-nav hidden href="/guest/characters" aria-current="page">Karakterek</a><a data-auth-nav hidden href="/guest/story">Meseírás</a><a data-auth-nav hidden href="/guest/library">Mesekönyvtár</a></nav><section id="storyStatusPanel" class="card hidden" style="padding:12px 15px;border-color:#435979;background:#172235"><details open><summary style="cursor:pointer;font-weight:700;font-size:13px">Állapot és beállítások <span id="statusSummary" class="muted" style="float:right;font-weight:400">Betöltés…</span></summary><div class="statusGrid"><div><b id="statusVoiceTitle">Hangprofil</b><span id="statusVoice">✕</span></div><div><b id="statusCharactersTitle">Karakterek</b><span id="statusCharacters">0 / 0 kiválasztva</span></div><div><b id="statusTextTitle">Szöveg</b><span id="statusText">✕ · 0 karakter</span></div><div><b id="statusAudioTitle">Felolvasás</b><span id="statusAudio">✕</span></div></div></details></section>
+<section class="card auth" id="auth"><h2>Bejelentkezés szükséges</h2><p class="hint">A karakterkönyvtár a saját vendégfiókodhoz kötött.</p><div class="row"><div><label for="username">Felhasználónév</label><input id="username" autocomplete="username"></div><div><label for="password">Jelszó</label><input id="password" type="password" autocomplete="current-password"></div></div><div class="actions"><button id="login">Bejelentkezés</button><button id="register" class="secondary">Regisztráció</button></div><div class="state" id="authState"></div><p class="hint">A fiók használata előtt olvasd el az <a href="/privacy" target="_blank" rel="noopener">Adatkezelési tájékoztatót</a>.</p></section>
+<div id="workspace" class="hidden"><div class="layout">
+<section class="card"><div class="head"><h2>Mentett karakterek</h2><span class="count" id="listCount">0 / 5</span></div><p class="hint">A meseíró oldalon kiválaszthatod, melyik szerepeljen az aktuális történetben.</p><div id="characterList" class="list"><div class="empty">Betöltés…</div></div></section>
+<section class="card"><h2 id="formTitle">Új karakter</h2><p class="hint">Adj meg stabil tulajdonságokat. Ezeket a generátor minden történetben figyelembe veszi.</p>
+<label for="name">Név</label><input id="name" maxlength="50" placeholder="Pl. Luna">
+<label for="role">Szerep a történetben</label><input id="role" maxlength="700" placeholder="Főhős, testvér, barát, segítő…">
+<label for="description">Háttér és leírás</label><textarea id="description" maxlength="700" placeholder="Ki ő? Honnan jött? Mi fontos róla?"></textarea>
+<label for="personality">Személyiség</label><textarea id="personality" maxlength="700" placeholder="Jellemző tulajdonságok, szokások, célok…"></textarea>
+<label for="appearance">Külső megjelenés</label><textarea id="appearance" maxlength="700" placeholder="Megjelenés, ruházat, ismertetőjegyek…"></textarea>
+<div class="formActions"><button id="save">Karakter mentése</button><button id="clear" class="secondary">Űrlap ürítése</button></div><div id="formState" class="state" aria-live="polite"></div>
+</section></div></div><footer style="text-align:center;padding:18px 4px 24px;color:var(--muted);font-size:12px"><a href="/privacy" style="color:var(--accent)">Adatkezel&#233;si t&#225;j&#233;koztat&#243;</a></footer></main>
+<script>
+const $=id=>document.getElementById(id);let token="",characters=[],editingId=null;
+function headers(){return {"Content-Type":"application/json"};}
+async function api(path,opts={}){const r=await fetch(path,{credentials:"same-origin",...opts,headers:{...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status));return d;}
+function showWorkspace(on){$("auth").classList.toggle("hidden",on);$("workspace").classList.toggle("hidden",!on);$("storyStatusPanel").classList.toggle("hidden",!on);$("homeLink").href=on?"/guest/app":"/guest";document.querySelectorAll("[data-auth-nav]").forEach(a=>a.hidden=!on);if(on)refreshStoryStatus();}
+function clearForm(){$("name").value="";$("role").value="";$("description").value="";$("personality").value="";$("appearance").value="";editingId=null;$("formTitle").textContent="Új karakter";$("save").textContent="Karakter mentése";}
+function render(){const box=$("characterList");box.replaceChildren();$("count").textContent=characters.length+" / 5";$("listCount").textContent=characters.length+" / 5";if(!characters.length){const e=document.createElement("div");e.className="empty";e.textContent="Még nincs mentett karakter. Hozd létre az elsőt az űrlapon.";box.append(e);return;}
+characters.forEach(c=>{const item=document.createElement("article");item.className="item";const head=document.createElement("div");head.className="head";const name=document.createElement("div");name.className="name";name.textContent=c.name;const role=document.createElement("span");role.className="count";role.textContent=c.role||"Nincs szerep megadva";const choose=document.createElement("label");choose.style.cssText="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;white-space:nowrap";const cb=document.createElement("input");cb.type="checkbox";cb.style.width="auto";cb.checked=selectedCharacterIds().includes(c.id);cb.addEventListener("change",()=>{let ids=selectedCharacterIds();if(cb.checked&&ids.length>=5){cb.checked=false;return;}ids=cb.checked?[...ids,c.id]:ids.filter(id=>id!==c.id);localStorage.setItem("ste-selected-characters",JSON.stringify(ids));refreshStoryStatus();});choose.append(cb,document.createTextNode("Mesébe"));head.append(name,role,choose);const meta=document.createElement("div");meta.className="meta";meta.textContent=[c.description,c.personality,c.appearance].filter(Boolean).join(" · ")||"Nincs további leírás.";const actions=document.createElement("div");actions.className="actions";const edit=document.createElement("button");edit.className="secondary";edit.textContent="Szerkesztés";edit.onclick=()=>{editingId=c.id;$("name").value=c.name;$("role").value=c.role||"";$("description").value=c.description||"";$("personality").value=c.personality||"";$("appearance").value=c.appearance||"";$("formTitle").textContent="Karakter szerkesztése";$("save").textContent="Módosítások mentése";$("formState").textContent="Szerkesztés: "+c.name;if(innerWidth<700)$("formTitle").scrollIntoView({behavior:"smooth",block:"start"});};const del=document.createElement("button");del.className="secondary";del.textContent="Törlés";del.onclick=async()=>{if(!confirm("Biztosan törlöd ezt a karaktert: "+c.name+"?"))return;try{await api("/public-api/characters/"+encodeURIComponent(c.id),{method:"DELETE"});localStorage.setItem("ste-selected-characters",JSON.stringify(selectedCharacterIds().filter(id=>id!==c.id)));if(editingId===c.id)clearForm();await load();}catch(e){$("formState").textContent=e.message;}};actions.append(edit,del);item.append(head,meta,actions);box.append(item);});}
+function selectedCharacterIds(){try{return JSON.parse(localStorage.getItem("ste-selected-characters")||"[]");}catch{return [];}}
+async function refreshStoryStatus(){
+ const ids=selectedCharacterIds(),selectedCount=characters.filter(c=>ids.includes(c.id)).length;
+ const storyText=sessionStorage.getItem('ste-story-text')||'',charCount=Array.from(storyText).length;
+ const audioState=sessionStorage.getItem('ste-audio-state')||'empty',audioReady=audioState==='ready'||audioState==='playing';
+ let activeVoice=null;try{const d=await api('/public-api/voices');activeVoice=(d.voices||[]).find(x=>x.id===d.active_voice_id)||null;}catch{}
+ const labels=['Hangprofil','Karakterek','Szöveg','Felolvasás'];
+ const states=[
+  [!!activeVoice,activeVoice?activeVoice.name+(activeVoice.builtin?' · beépített':' · saját'):'Nincs kiválasztva'],
+  [selectedCount>0,selectedCount+' / '+characters.length+' kiválasztva'],
+  [charCount>0,(charCount?'Szöveg rendelkezésre áll':'Nincs szöveg')+' · '+charCount.toLocaleString('hu-HU')+' karakter'],
+  [audioReady,audioState==='playing'?'Lejátszás folyamatban':audioReady?'Elkészült · lejátszásra kész':audioState==='failed'?'A felolvasás nem sikerült':'Még nincs generált felolvasás']
+ ];
+ const compact=[];
+ states.forEach(([ready,description],i)=>{
+  const id=['statusVoice','statusCharacters','statusText','statusAudio'][i],tile=$(id).parentElement;
+  tile.classList.toggle('state-ready',ready);tile.classList.toggle('state-pending',!ready);
+  const title=$(id+'Title');title.replaceChildren(document.createTextNode(labels[i]));
+  if(ready){const mark=document.createElement('span');mark.className='stateMark';mark.textContent='✓';mark.setAttribute('aria-label','Kész');title.append(mark);}
+  $(id).textContent=description;
+  compact.push(labels[i]+' '+(ready?'✓':'✕')+(i===1?' '+selectedCount+'/'+characters.length:i===2?' '+charCount.toLocaleString('hu-HU')+' karakter':''));
+ });
+ $('statusSummary').textContent=compact.join(' · ');
+}
+async function load(){try{const d=await api("/public-api/characters");characters=d.characters||[];const valid=new Set(characters.map(c=>c.id));localStorage.setItem("ste-selected-characters",JSON.stringify(selectedCharacterIds().filter(id=>valid.has(id))));render();await refreshStoryStatus();}catch(e){$("characterList").textContent=e.message;}}
+async function authenticate(kind){$("authState").textContent="Feldolgozás…";try{await api("/public-api/auth/"+kind,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("username").value.trim(),password:$("password").value})});showWorkspace(true);await load();await refreshStoryStatus();}catch(e){$("authState").textContent=e.message;}}
+$("login").onclick=()=>authenticate("login");$("register").onclick=()=>authenticate("register");
+$("logout").onclick=async()=>{try{await api("/public-api/auth/logout",{method:"POST"});}catch{}token="";["ste-story-text","ste-story-state","ste-audio-filename","ste-audio-state"].forEach(k=>sessionStorage.removeItem(k));localStorage.removeItem("ste-selected-characters");location.assign("/guest");};
+$("save").onclick=async()=>{const payload={id:editingId,name:$("name").value.trim(),role:$("role").value,description:$("description").value,personality:$("personality").value,appearance:$("appearance").value};if(!payload.name){$("formState").textContent="A név megadása kötelező.";return;}const b=$("save");b.disabled=true;try{await api("/public-api/characters",{method:"POST",headers:headers(),body:JSON.stringify(payload)});clearForm();$("formState").textContent="Karakter elmentve.";await load();}catch(e){$("formState").textContent=e.message;}finally{b.disabled=false;}};
+$("clear").onclick=()=>{clearForm();$("formState").textContent="Űrlap ürítve.";};
+api("/public-api/me").then(async()=>{showWorkspace(true);await load();await refreshStoryStatus();}).catch(()=>showWorkspace(false));
+</script><script>
+(()=>{
+ const box=document.getElementById('steServiceNotice');if(!box)return;
+ const title=document.getElementById('steServiceTitle'),message=document.getElementById('steServiceMessage');
+ const btn=document.getElementById('steRecoveryBtn'),state=document.getElementById('steRecoveryState');
+ const huTitle='A könyvborító mögött most akad egy kis technikai probléma.';
+ const huOffline='A StoryTellingEngine szervere jelenleg nem érhető el. Néhány funkció addig nem használható, amíg a kapcsolat helyre nem áll.';
+ const huTask='Az egyik szolgáltatás nem tudta végrehajtani a kérést. Próbáld újra egy kicsit később.';
+ let cooldownUntil=0,countdownTimer=null;
+ try{cooldownUntil=Number(localStorage.getItem('ste-recovery-cooldown-until')||0)||0;}catch(_){}
+ const english=()=>document.documentElement.lang==='en';
+ const label=()=>english()?'Recovery attempt':'Helyreállítási kísérlet';
+ const show=(offline)=>{title.textContent=english()?'A little trouble behind the book cover.':huTitle;message.textContent=offline?(english()?'We are having trouble reaching the StoryTellingEngine server. Some features may be unavailable until it reconnects.':huOffline):(english()?'One of the services could not complete the task. Please try again shortly.':huTask);box.hidden=false;};
+ const hide=()=>{box.hidden=true;};
+ const updateCooldown=()=>{
+  const left=Math.max(0,Math.ceil((cooldownUntil-Date.now())/1000));
+  if(left>0){btn.disabled=true;btn.textContent=(english()?'Try again in ':'Újra próbálható: ')+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');}
+  else{btn.disabled=false;btn.textContent=label();state.textContent='';if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}}
+ };
+ const startCooldown=(seconds)=>{
+  cooldownUntil=Date.now()+Math.max(1,seconds)*1000;
+  try{localStorage.setItem('ste-recovery-cooldown-until',String(cooldownUntil));}catch(_){}
+  updateCooldown();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCooldown,1000);
+ };
+ const nativeFetch=window.fetch.bind(window);
+ window.fetch=async(...args)=>{try{const response=await nativeFetch(...args);if(response.status>=500)show(false);return response;}catch(error){box.dataset.offline='true';show(true);throw error;}};
+ const check=async(keepNotice=false)=>{try{const r=await nativeFetch('/public-api/health',{cache:'no-store'});const d=await r.json();if(!r.ok||d.ok!==true)throw Error('server unavailable');box.dataset.offline='false';if(!keepNotice)hide();}catch(_){box.dataset.offline='true';show(true);}};
+ btn.addEventListener('click',async()=>{
+  if(btn.disabled||Date.now()<cooldownUntil)return;
+  startCooldown(120);
+  btn.classList.add('is-loading');btn.setAttribute('aria-busy','true');
+  state.textContent=english()?'Recovery in progress. Please wait…':'A helyreállítás folyamatban van. Kérlek, várj…';
+  const controller=new AbortController();const requestTimeout=setTimeout(()=>controller.abort(),90000);
+  try{
+   const r=await nativeFetch('/public-api/recover',{method:'POST',cache:'no-store',signal:controller.signal});
+   const d=await r.json().catch(()=>({}));
+   if(r.status===429){const retry=Math.max(1,Number(r.headers.get('Retry-After'))||120);startCooldown(retry);throw Error(d.detail||'Recovery cooldown is active.');}
+   if(!r.ok)throw Error(d.detail||('HTTP '+r.status));
+   const actions=Array.isArray(d.actions)?d.actions.join(' · '):'';
+   state.textContent=english()?'Recovery attempt completed. '+actions:'A helyreállítási kísérlet befejeződött. '+actions;
+   await check(true);
+  }catch(e){
+   const detail=e.name==='AbortError'?(english()?'The recovery request timed out after 90 seconds.':'A helyreállítási kérés 90 másodperc után időtúllépés miatt megszakadt.'):e.message;
+   state.textContent=(english()?'Recovery attempt failed: ':'A helyreállítás nem sikerült: ')+detail;
+  }finally{
+   clearTimeout(requestTimeout);btn.classList.remove('is-loading');btn.removeAttribute('aria-busy');
+  }
+ });
+ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{updateCooldown();if(!box.hidden)show(box.dataset.offline==='true');}));
+ updateCooldown();if(cooldownUntil>Date.now())countdownTimer=setInterval(updateCooldown,1000);
+ check();setInterval(check,20000);
+})();
+</script>
+</body></html>

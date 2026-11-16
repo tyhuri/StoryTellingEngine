@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+<title id="title">Mesekönyv a csillagos éjszakában</title>
+<desc id="desc">Nyitott mesekönyv egy csendes, kék éjszakai tájban, fölötte csillagokkal és egy fénylő szentjánosbogárral.</desc>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#243d68"/><stop offset="1" stop-color="#101a31"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5d9"/><stop offset="1" stop-color="#d5c29b"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffe9a1" stop-opacity=".8"/><stop offset="1" stop-color="#f5d47b" stop-opacity="0"/></radialGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="960" height="640" rx="28" fill="url(#sky)"/>
+<circle cx="740" cy="150" r="54" fill="#f5e5bd" opacity=".9"/><circle cx="762" cy="132" r="54" fill="#1b2d4c"/>
+<g fill="#e9efff"><circle cx="120" cy="100" r="3"/><circle cx="214" cy="182" r="2"/><circle cx="340" cy="94" r="3"/><circle cx="445" cy="164" r="2"/><circle cx="570" cy="80" r="2.5"/><circle cx="865" cy="270" r="2"/><circle cx="82" cy="278" r="2"/><circle cx="290" cy="260" r="2"/><circle cx="650" cy="265" r="2.5"/></g>
+<g fill="#f5d98e"><path d="M190 120l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/><path d="M520 125l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/></g>
+<path d="M0 430Q170 340 340 430T700 420T960 400V640H0Z" fill="#172c49"/><path d="M0 500Q190 410 390 500T770 470T960 480V640H0Z" fill="#14243e"/>
+<ellipse cx="480" cy="560" rx="300" ry="36" fill="#050d1a" opacity=".5" filter="url(#blur)"/>
+<g transform="translate(160 250)">
+<path d="M72 250Q220 207 320 254Q420 207 568 250L552 305Q410 278 320 318Q230 278 88 305Z" fill="#263d65" stroke="#8299bc" stroke-width="4"/>
+<path d="M88 245Q224 198 320 245V292Q224 255 88 282Z" fill="url(#paper)" stroke="#c6b58f" stroke-width="3"/>
+<path d="M320 245Q416 198 552 245V282Q416 255 320 292Z" fill="url(#paper)" stroke="#c6b58f" stroke-width="3"/>
+<path d="M320 245V293" stroke="#9b8968" stroke-width="4"/>
+<g fill="none" stroke="#b3a17d" stroke-width="3" stroke-linecap="round"><path d="M124 258Q215 230 282 256M124 270Q215 242 282 268M124 282Q215 254 282 280M358 256Q425 230 516 258M358 268Q425 242 516 270M358 280Q425 254 516 282"/></g>
+</g>
+<g transform="translate(690 340)"><circle r="86" fill="url(#glow)"/><ellipse cx="-8" cy="-4" rx="19" ry="8" fill="#d9e8f6" opacity=".75" transform="rotate(-28)"/><ellipse cx="11" cy="-4" rx="19" ry="8" fill="#d9e8f6" opacity=".75" transform="rotate(28)"/><ellipse cy="7" rx="9" ry="14" fill="#263d55"/><circle cy="19" r="6" fill="#ffe9a1"/></g>
+</svg>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131c"><title>Storytime · Felhasználók</title>
+<style>
+:root{color-scheme:dark;--line:#30394d;--muted:#aab4c7;--accent:#9bc4ff;--good:#8ee0b0;--danger:#ffaaa8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202b43 0,#10131c 58%);font:15px system-ui,sans-serif;color:#f3f5fa;min-height:100vh}
+main{width:min(1100px,100%);margin:auto;padding:24px 18px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 8px}.hint,.muted{color:var(--muted);font-size:13px;line-height:1.5}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0 5px;scrollbar-width:none}nav a{flex:none;text-decoration:none;color:#dce7f8;background:#202b40;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:600}
+.card{background:rgba(26,32,48,.96);border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}
+input{border:1px solid var(--line);border-radius:11px;background:#111725;color:#f3f5fa;padding:11px;font:inherit}
+button{border:0;border-radius:10px;padding:10px 12px;font:600 13px system-ui;cursor:pointer;background:var(--accent);color:#101725;min-height:40px}.secondary{background:#2b354a;color:#eef3ff}.danger{background:#593337;color:#ffe5e4}.status{font-size:12px;color:var(--good);min-height:20px;margin-top:10px}
+.tableWrap{overflow-x:auto}.users{width:100%;border-collapse:collapse;min-width:700px;font-size:13px}.users th,.users td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}.users th{color:#c6cede;white-space:nowrap}.users td small{display:block;color:var(--muted);margin-top:3px}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{font-size:12px;padding:8px 9px;min-height:34px}.state{font-weight:700}.state.off{color:var(--danger)}.empty{padding:22px;text-align:center;color:var(--muted)}
+@media(max-width:640px){main{padding:calc(12px + env(safe-area-inset-top)) 11px 32px}.top{align-items:flex-start}nav{position:sticky;top:0;z-index:5;background:rgba(16,19,28,.95);backdrop-filter:blur(12px);margin:0 -11px;padding:9px 11px;border-bottom:1px solid var(--line)}.card{padding:13px}.toolbar{align-items:stretch}.toolbar button{flex:1}}
+
+/* Cross-page spacing pass: consistent field rhythm, action groups and safe touch targets. */
+button,.button,.cta{box-sizing:border-box;max-width:100%;min-width:0;min-height:44px;line-height:1.3;overflow-wrap:anywhere}
+button:focus-visible,.button:focus-visible,.cta:focus-visible{outline-offset:3px}
+.row,.actions,.formActions,.sectionControlRow,.toolbar{column-gap:12px;row-gap:12px}
+.card h2,.card h3,.panel h2,.panel h3,.section h2,.section h3{line-height:1.3}
+.card>p,.panel>p,.section>p{margin-top:8px;margin-bottom:14px}
+form input,form select,form textarea{max-width:100%;min-width:0}
+form label{line-height:1.4}
+form label input,form label select,form label textarea{margin-top:6px}
+form input+input,form select+select,form textarea+textarea{margin-top:10px}
+.card .row+.row,.card .actions+.actions,.card .formActions+.formActions,.panel .row+.row,.section .row+.row{margin-top:12px}
+.card button,.card .button,.card .cta,.panel button,.section button{margin-block:2px}
+nav a{line-height:1.35}
+@media(max-width:640px){
+ button,.button,.cta{min-height:46px;padding:11px 14px}
+ .row,.actions,.formActions,.sectionControlRow,.toolbar{row-gap:10px;column-gap:10px}
+ .card,.panel,.section{scroll-margin-top:72px}
+ .actions button,.formActions button{min-height:46px}
+}
+
+.toolbar{gap:12px}.toolbar input{min-width:0}.tableWrap{margin-top:12px}.actions{gap:8px}.actions button{padding:9px 11px}.card+.card{margin-top:16px}@media(max-width:640px){.actions button{min-height:46px;padding:10px 12px}}
+.actions button{min-height:44px}nav a{display:inline-flex;align-items:center;min-height:44px}
+html,body{width:100%;max-width:100%;overflow-x:hidden}main{width:100%;max-width:100%;min-width:0}.top,.card,.row,.layout,.head{min-width:0;max-width:100%}.row>*{min-width:0;max-width:100%}input,select,textarea{box-sizing:border-box;max-width:100%}
+
+/* Layout repair: restore each page intended content width after global overflow safeguards. */
+main{width:min(1100px,calc(100% - 24px));max-width:1100px;min-width:0;margin-left:auto;margin-right:auto}
+@media(max-width:640px){main{width:100%;max-width:100%;margin-left:auto;margin-right:auto}}
+/* Mobile containment: prevent flex/grid min-content sizing from widening the page. */
+@media(max-width:640px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ main{width:100%;max-width:100%;min-width:0;margin-left:auto;margin-right:auto}
+ .top{flex-wrap:wrap;align-items:flex-start}
+ .top>*{min-width:0;max-width:100%}
+ .top h1,.top .sub,.top .hint{overflow-wrap:anywhere}
+ .layout{grid-template-columns:minmax(0,1fr)}
+}
+/* Shared admin navigation shell — matches the admin dashboard */
+@media(min-width:1120px){
+ main{width:min(900px,calc(100vw - 300px));max-width:900px;margin-left:max(calc((100vw - 1080px)/2 + 240px),260px);margin-right:auto;padding:26px 18px 56px}
+ nav.nav,body>main>nav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:112px;width:190px;max-height:calc(100vh - 136px);overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0 6px 0 0;margin:0;border:0;background:transparent;z-index:20}
+ nav.nav a,body>main>nav a{width:100%;white-space:normal;justify-content:flex-start;border-radius:10px}
+}
+@media(max-width:1119px){nav.nav,body>main>nav{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;z-index:20;background:rgba(16,19,28,.95);backdrop-filter:blur(12px);margin:0 -12px 10px;padding:9px 12px;border-bottom:1px solid var(--line)}}
+@media(max-width:640px){main{width:100%;max-width:100%;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom))}}
+/* Hide navigation scrollbars while preserving touch/trackpad horizontal scrolling. */
+@media(max-width:1119px){nav.nav,body>main>nav,#guestNav{scrollbar-width:none;overscroll-behavior-x:contain}nav.nav::-webkit-scrollbar,body>main>nav::-webkit-scrollbar,#guestNav::-webkit-scrollbar{display:none}}
+</style></head><body><main>
+<header class="top"><div><h1>Felhasználó-kezelés</h1><div class="hint">Vendégfiókok, állapotok és erőforrások kezelése</div></div><button id="refresh" class="secondary">Frissítés</button></header>
+<nav aria-label="Admin navigáció"><a href="/app">← Admin főoldal</a><a href="/characters">Karakterek</a><a href="/admin/users" aria-current="page">Felhasználók</a></nav>
+<section class="card"><div class="toolbar"><input id="filter" type="search" placeholder="Keresés felhasználónévre…"><span class="muted" id="count">Betöltés…</span></div><div class="tableWrap"><table class="users"><thead><tr><th>Felhasználó</th><th>Regisztráció</th><th>Állapot</th><th>Mesék</th><th>Karakterek</th><th>Hangfájlok</th><th>Aktív munkamenetek</th><th>Műveletek</th></tr></thead><tbody id="rows"><tr><td colspan="8" class="empty">Betöltés…</td></tr></tbody></table></div><div class="status" id="status" aria-live="polite"></div></section>
+<section class="card"><h2>Fiókkezelési szabályok</h2><p class="hint">A fiók felfüggesztése letiltja az új bejelentkezést és visszavonja az összes aktív munkamenetet. A munkamenetek külön is visszavonhatók. A végleges törlés eltávolítja a felhasználó meséit, karaktereit, hangfájljait és saját hangmintáját is; ez nem visszavonható.</p></section>
+</main><script>
+const $=id=>document.getElementById(id);let users=[];
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status));return d;}
+function render(){const term=$("filter").value.trim().toLowerCase(),list=users.filter(u=>u.username.toLowerCase().includes(term));$("count").textContent=list.length+" / "+users.length+" fiók";const body=$("rows");body.replaceChildren();if(!list.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.className="empty";td.textContent="Nincs találat.";tr.append(td);body.append(tr);return;}
+list.forEach(u=>{const tr=document.createElement("tr");const cells=[u.username,new Date(u.created*1000).toLocaleString("hu-HU"),u.active?"Aktív":"Letiltva",u.story_count,u.character_count,u.audio_count,u.session_count];cells.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2){td.className="state"+(u.active?"":" off");}if(i===0){const small=document.createElement("small");small.textContent=u.id.slice(0,10);td.append(small);}tr.append(td);});
+const td=document.createElement("td"),actions=document.createElement("div");actions.className="actions";
+function btn(label,cls,action){const b=document.createElement("button");b.textContent=label;b.className=cls;b.onclick=action;actions.append(b);}
+btn(u.active?"Felfüggesztés":"Engedélyezés","secondary",()=>mutate(u,u.active?"disable":"enable"));
+btn("Munkamenetek visszavonása","secondary",()=>mutate(u,"revoke_sessions"));
+btn("Fiók törlése","danger",()=>remove(u));td.append(actions);tr.append(td);body.append(tr);});}
+async function load(){ $("status").textContent="Adatok betöltése…";try{users=(await api("/api/admin/users")).users||[];render();$("status").textContent="Felhasználói lista frissítve.";}catch(e){$("status").textContent="Hiba: "+e.message;}}
+async function mutate(u,action){const labels={disable:"felfüggeszted",enable:"engedélyezed",revoke_sessions:"visszavonod az összes munkamenetét"};if(!confirm("Biztosan "+labels[action]+" ezt a fiókot: "+u.username+"?"))return;try{await api("/api/admin/users/"+encodeURIComponent(u.id),{method:"PATCH",body:JSON.stringify({action})});await load();}catch(e){$("status").textContent="Hiba: "+e.message;}}
+async function remove(u){if(!confirm("Véglegesen törlöd "+u.username+" fiókját és minden hozzá tartozó mesét, karaktert és hangfájlt? Ez nem vonható vissza."))return;try{await api("/api/admin/users/"+encodeURIComponent(u.id),{method:"DELETE"});await load();}catch(e){$("status").textContent="Hiba: "+e.message;}}
+$("refresh").onclick=load;$("filter").addEventListener("input",render);load();
+</script></body></html>

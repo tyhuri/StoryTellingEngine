@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131c"><title>Storytime — Storytelling Engine</title>
+<style>
+:root{color-scheme:dark;--bg:#10131c;--panel:#1a2030;--line:#30394d;--muted:#aab4c7;--accent:#9bc4ff;--good:#8ee0b0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#202b43 0,#10131c 55%);font:16px system-ui,sans-serif;color:#f3f5fa;min-height:100vh}
+main{width:min(760px,100%);margin:auto;padding:26px 18px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+h1{font-size:25px;margin:0 0 4px;letter-spacing:-.5px}.sub{color:var(--muted);font-size:13px}
+.status{border:1px solid var(--line);border-radius:12px;padding:8px 11px;font-size:11px;color:var(--muted);white-space:normal;line-height:1.55;max-width:290px;text-align:right;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.diagGroup{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;max-width:390px}.recoverBtn{font-size:11px;padding:9px 11px;white-space:nowrap;flex:none}.diagGroup .small{flex-basis:100%;text-align:right;margin-top:0}
+.card{background:rgba(26,32,48,.95);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 30px #0002}
+h2{font-size:17px;margin:0 0 8px}.hint{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 14px}
+label{display:block;font-size:13px;color:#c6cede;margin:14px 0 7px}
+input[type=file],input[type=text],textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;background:#111725;color:#f3f5fa;padding:12px;font:inherit}
+textarea{min-height:220px;resize:vertical;line-height:1.6}select{padding:11px}
+button{border:0;border-radius:12px;padding:13px 16px;font:600 15px system-ui;cursor:pointer;background:var(--accent);color:#101725}
+button:disabled{opacity:.45;cursor:wait}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.secondary{background:#2b354a;color:#eef3ff}.small{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+#voiceState{color:var(--good);font-size:13px;margin-top:10px}#message{font-size:13px;color:var(--muted);min-height:20px;margin-top:12px}.work{display:none;align-items:center;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#111725}.work.active{display:flex}.spinner{width:20px;height:20px;border:3px solid #44516a;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}.workText{font-size:13px;line-height:1.45;color:#dce6f8}.progressTrack{height:5px;background:#30394d;border-radius:9px;overflow:hidden;margin-top:8px}.progressBar{height:100%;width:35%;background:var(--accent);border-radius:9px;animation:progress 1.6s ease-in-out infinite alternate}@keyframes progress{from{transform:translateX(-80%)}to{transform:translateX(190%)}}
+audio{width:100%;margin-top:16px}#output{display:none}#audioDownload{display:inline-block;margin-top:8px;color:var(--accent)}.tag{font-size:11px;color:#c5d9ff;background:#263752;border-radius:6px;padding:4px 7px}
+.aspects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.aspect{display:flex;align-items:center;gap:9px;padding:10px 11px;border:1px solid var(--line);border-radius:11px;background:#111725;font-size:13px;color:#e3e9f5;margin:0}
+.aspect input{accent-color:#9bc4ff;width:17px;height:17px;margin:0}
+.rangeRow{display:flex;align-items:center;gap:12px}.rangeRow input{flex:1;accent-color:#9bc4ff}.rangeValue{min-width:105px;text-align:right;font-size:12px;color:#d8e5fb}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.actions button{flex:1;min-width:180px}
+.libraryItem{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#111725}.libraryTitle{font-weight:650;margin-bottom:6px}.libraryMeta{font-size:12px;color:var(--muted);line-height:1.6}.libraryActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.libraryActions button{font-size:12px;padding:9px 11px;min-width:0;flex:1} .profile-settings{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#111725;padding:10px 12px}.profile-settings summary{cursor:pointer;font-size:13px;font-weight:600;color:#dce7f8;padding:5px 0}.profile-settings[open] summary{margin-bottom:8px}
+.character-picker{margin:12px 0}.character-picker summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.character-picker .aspects{margin:10px 0}.character-picker a{display:inline-block;margin-top:8px;color:var(--accent);text-decoration:none}.recommend{border:1px solid #394967;background:#202d43;border-radius:12px;padding:12px 13px;font-size:12px;color:#c7d5ec;line-height:1.5;margin-top:14px}
+.generation-overlay[hidden]{display:none}.generation-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(3,6,12,.68);backdrop-filter:blur(3px)}.generation-dialog{position:relative;width:min(440px,100%);padding:30px 24px 24px;border:1px solid #45536d;border-radius:18px;background:#1a2030;box-shadow:0 24px 80px #0009;text-align:center}.generation-close{position:absolute;right:10px;top:10px;width:38px;height:38px;padding:0;background:transparent;color:#dce6f8;font-size:25px;line-height:1}.generation-spinner{width:34px;height:34px;margin:4px auto 18px;border:3px solid #3c4961;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}.generation-dialog h2{margin:0 32px 8px;font-size:19px}.generation-status{min-height:24px;color:#c6cede;font-size:13px;line-height:1.5}.generation-track{height:8px;margin:20px 0 22px;overflow:hidden;border-radius:8px;background:#30394d}.generation-fill{height:100%;width:38%;border-radius:8px;background:linear-gradient(90deg,#86aefa,#c3d8ff);animation:generation-progress 1.5s ease-in-out infinite alternate}@keyframes generation-progress{from{transform:translateX(-105%)}to{transform:translateX(265%)}}.generation-cancel{min-width:150px;background:#34415a;color:#f3f5fa}
+@media(max-width:480px){main{padding:19px 13px 40px}.card{padding:16px}h1{font-size:22px}.row{flex-direction:column;align-items:stretch}.aspects{grid-template-columns:1fr 1fr}.actions{flex-direction:column}.actions button{width:100%}}
+
+/* Responsive mobile layout */
+.mobile-nav{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0 10px;margin:0 0 8px}
+.mobile-nav::-webkit-scrollbar{display:none}
+.mobile-nav a{flex:0 0 auto;text-decoration:none;color:#dce7f8;background:#202b40;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font-size:13px;font-weight:600}
+.mobile-nav a:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:640px){
+ body{background:linear-gradient(180deg,#182238 0,#10131c 250px);font-size:16px}
+ main{width:100%;padding:calc(12px + env(safe-area-inset-top)) 12px calc(28px + env(safe-area-inset-bottom))}
+ .top{align-items:flex-start;gap:8px;margin-bottom:12px}
+ h1{font-size:21px;line-height:1.15}
+ .sub{font-size:11px;line-height:1.4;margin-top:4px}
+ .status{font-size:9px;padding:6px 8px;max-width:100%;white-space:normal;text-align:left;line-height:1.4}.diagGroup{max-width:54%;gap:5px;align-items:flex-end}.recoverBtn{font-size:10px;padding:8px 9px}.diagGroup .small{font-size:10px}
+ .mobile-nav{position:sticky;top:0;z-index:20;margin:0 -12px 10px;padding:8px 12px 10px;background:rgba(16,19,28,.94);backdrop-filter:blur(12px);border-bottom:1px solid #30394d}
+ .mobile-nav a{padding:9px 12px}
+ .card{border-radius:15px;padding:15px;margin:10px 0;box-shadow:0 6px 18px #0002;scroll-margin-top:64px}
+ h2{font-size:16px;line-height:1.35}
+ .hint{font-size:12px;margin-bottom:11px}
+ label{font-size:13px;margin:12px 0 6px}
+ input[type=file],input[type=text],textarea,select{font-size:16px;min-height:46px;padding:11px}
+ input[type=file]{padding:9px}
+ textarea{min-height:38vh;max-height:65vh;line-height:1.65;padding:13px}
+ button{min-height:46px;padding:12px 14px;font-size:14px}
+ .row{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:end}
+ .row>*{min-width:0}
+ .aspects{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .aspect{min-height:46px;padding:9px;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+ .aspect input{flex:0 0 18px;width:18px;height:18px}
+ .rangeRow{gap:8px}
+ .rangeValue{min-width:96px;font-size:11px}
+ .recommend{font-size:11px;padding:10px;line-height:1.45}
+ .actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+ .actions button{width:100%;min-width:0;min-height:46px}
+ .work{padding:10px;align-items:flex-start}
+ .workText{font-size:12px}
+ audio{min-height:44px}
+ .libraryItem{padding:11px}
+ .libraryActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .libraryActions button{min-height:42px;font-size:12px;padding:9px 7px}
+ #storyLibrary{overflow-wrap:anywhere}
+ .small{font-size:11px}
+}
+@media(max-width:360px){
+ main{padding-left:9px;padding-right:9px}
+ .card{padding:12px}
+ .mobile-nav{margin-left:-9px;margin-right:-9px;padding-left:9px;padding-right:9px}
+ .aspects{grid-template-columns:1fr}
+ .row{grid-template-columns:1fr}
+ .rangeValue{min-width:88px}
+}
+@media(min-width:641px){
+ .mobile-nav{margin-bottom:8px}
+}
+
+.tableWrap{width:100%;overflow-x:auto}.shareTable{width:100%;border-collapse:collapse;font-size:12px;line-height:1.4}.shareTable th,.shareTable td{padding:9px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}.shareTable th{color:#c6cede;font-weight:650;white-space:nowrap}.shareTable td{color:#e3e9f5}.shareTable code{font-size:11px;overflow-wrap:anywhere;white-space:normal}
+
+.page-hidden{display:none!important}
+.mobile-nav a[aria-current="page"],.guestNav a[aria-current="page"]{background:#344967;border-color:#789bc9;color:#fff}
+.page-heading{font-size:12px;color:var(--muted);margin:0 0 8px}
+
+@media(min-width:1120px){
+ main{margin-left:max(calc((100vw - 1080px)/2 + 239px),259px);margin-right:auto}
+ .mobile-nav{position:fixed;left:max(calc((100vw - 1080px)/2),24px);top:112px;width:190px;max-height:calc(100vh - 136px);overflow-y:auto;flex-direction:column;align-items:stretch;padding:0 6px 0 0;margin:0}
+ .mobile-nav a{width:100%;white-space:normal;border-radius:10px}
+}
+
+.voiceSample{border:1px solid var(--line);background:#111725;border-radius:12px;padding:13px 14px;margin-top:12px;color:#e3e9f5;font-size:13px;line-height:1.65}
+.voiceSample h3{font-size:14px;margin:0 0 5px;color:#f3f5fa}
+.voiceSampleIntro{font-size:12px;color:var(--muted);margin:0 0 12px}
+.voiceSample section{border-top:1px solid #30394d;padding-top:9px;margin-top:9px}
+.voiceSample section strong{display:block;color:#bcd5f8;font-size:12px;margin-bottom:4px}
+.voiceSample section p{margin:0}.globalSampleRow{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2fr);align-items:center;gap:12px;margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#111725}.globalSampleRow label{margin:0}.globalSampleRow input{min-width:0}.sectionControlRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sectionControlRow button{flex:1;min-width:110px;font-size:12px;padding:9px 10px}.sectionPreview{display:block;width:100%;margin-top:8px}@media(max-width:640px){.globalSampleRow{grid-template-columns:1fr;gap:5px}.sectionControlRow button{min-width:0}}
+
+.nav-group{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.nav-group-label{display:none}
+.nav-group-links{display:flex;align-items:center;gap:7px}
+@media(min-width:900px){
+  .nav-group{align-items:stretch;flex-direction:column;gap:5px;width:100%;margin-bottom:12px}
+  .nav-group + .nav-group{border-top:1px solid var(--line);padding-top:12px}
+  .nav-group-label{display:block;padding:0 8px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .nav-group-links{align-items:stretch;flex-direction:column;gap:6px}
+}
+
+/* Consistent action spacing and touch targets across desktop and mobile. */
+button,.button,.cta{min-height:44px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-align:center;vertical-align:middle;transition:filter .15s ease,transform .15s ease}
+button:not(:disabled):hover{filter:brightness(1.08)}
+button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,.button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.row,.actions,.formActions,.sectionControlRow{column-gap:10px;row-gap:10px}
+.row button,.actions button,.formActions button{margin:0;min-width:0}
+@media(max-width:640px){
+  button,.button{min-height:46px;padding:11px 13px;font-size:14px}
+  .row{gap:10px}
+  .row:has(> :nth-child(3)){grid-template-columns:1fr}
+  .row:has(> :nth-child(3))>*{width:100%;grid-column:1/-1}
+  .actions,.formActions{gap:10px}
+  .actions button,.formActions button{width:100%;min-width:0}
+}
+
+/* Give profile-management actions clear breathing room from the name field and recording controls. */
+#voiceName{margin-bottom:4px}
+.row:has(>#renameVoiceBtn){gap:12px;margin-top:14px;margin-bottom:14px;align-items:end}
+.row:has(>#renameVoiceBtn)>div:last-child{padding-top:8px}
+#renameVoiceBtn{min-height:46px;padding:12px 18px}
+.row:has(>#deleteVoiceBtn){margin-top:12px!important;margin-bottom:18px; padding:12px 0 4px;border-top:1px solid var(--line)}
+#deleteVoiceBtn{min-height:46px;padding:12px 18px}
+.row:has(>#createSectionVoiceBtn){margin-top:14px;margin-bottom:14px}
+@media(max-width:640px){
+ .row:has(>#renameVoiceBtn){display:grid;grid-template-columns:1fr;gap:8px;margin-top:16px;margin-bottom:16px}
+ .row:has(>#renameVoiceBtn)>div:last-child{padding-top:0}
+ #renameVoiceBtn,#deleteVoiceBtn{width:100%;min-height:48px}
+ .row:has(>#deleteVoiceBtn){margin-top:14px!important;margin-bottom:18px;padding-top:14px}
+}
+
+/* Cross-page spacing pass: consistent field rhythm, action groups and safe touch targets. */
+button,.button,.cta{box-sizing:border-box;max-width:100%;min-width:0;min-height:44px;line-height:1.3;overflow-wrap:anywhere}
+button:focus-visible,.button:focus-visible,.cta:focus-visible{outline-offset:3px}
+.row,.actions,.formActions,.sectionControlRow,.toolbar{column-gap:12px;row-gap:12px}
+.card h2,.card h3,.panel h2,.panel h3,.section h2,.section h3{line-height:1.3}
+.card>p,.panel>p,.section>p{margin-top:8px;margin-bottom:14px}
+form input,form select,form textarea{max-width:100%;min-width:0}
+form label{line-height:1.4}
+form label input,form label select,form label textarea{margin-top:6px}
+form input+input,form select+select,form textarea+textarea{margin-top:10px}
+.card .row+.row,.card .actions+.actions,.card .formActions+.formActions,.panel .row+.row,.section .row+.row{margin-top:12px}
+.card button,.card .button,.card .cta,.panel button,.section button{margin-block:2px}
+nav a{line-height:1.35}
+@media(max-width:640px){
+ button,.button,.cta{min-height:46px;padding:11px 14px}
+ .row,.actions,.formActions,.sectionControlRow,.toolbar{row-gap:10px;column-gap:10px}
+ .card,.panel,.section{scroll-margin-top:72px}
+ .actions button,.formActions button{min-height:46px}
+}
+
+.card label{display:block;line-height:1.4;margin:12px 0 6px}.card label:first-child{margin-top:0}.card input,.card select,.card textarea{max-width:100%;min-width:0}.card .row{row-gap:12px}.card .row>div{min-width:0}.card .row input,.card .row select{width:100%}.card .actions{gap:12px}
+nav a{min-height:42px;display:inline-flex;align-items:center}
+html,body{width:100%;max-width:100%;overflow-x:hidden}main{width:100%;max-width:100%;min-width:0}.top,.card,.row,.layout,.head{min-width:0;max-width:100%}.row>*{min-width:0;max-width:100%}input,select,textarea{box-sizing:border-box;max-width:100%}
+
+/* Tablet and desktop content width; the wide-screen sidebar is applied below. */
+main{width:min(760px,100%);max-width:760px;min-width:0;margin-left:auto;margin-right:auto}
+/* Layout repair: restore each page intended content width after global overflow safeguards. */
+@media(min-width:1120px){main{width:min(760px,calc(100vw - 260px));max-width:760px;min-width:0}}
+@media(max-width:640px){main{width:100%;max-width:100%;margin-left:auto;margin-right:auto}}
+/* Mobile containment: prevent flex/grid min-content sizing from widening the page. */
+@media(max-width:640px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ main{width:100%;max-width:100%;min-width:0;margin-left:auto;margin-right:auto}
+ .top{flex-wrap:wrap;align-items:flex-start}
+ .top>*{min-width:0;max-width:100%}
+ .top h1,.top .sub,.top .hint{overflow-wrap:anywhere}
+ .layout{grid-template-columns:minmax(0,1fr)}
+}
+/* Final desktop override: keep the fixed side navigation clear of the main column. */
+@media(min-width:1120px){main{margin-left:max(calc((100vw - 1080px)/2 + 240px),260px);margin-right:auto}}
+</style></head>
+<body><div class="generation-overlay" id="generationOverlay" hidden><section class="generation-dialog" role="dialog" aria-modal="true" aria-labelledby="generationTitle"><button class="generation-close" id="generationClose" type="button" aria-label="Generálás megszakítása">×</button><div class="generation-spinner" aria-hidden="true"></div><h2 id="generationTitle">Generálás folyamatban</h2><div class="generation-status" id="generationStatus" aria-live="polite">Előkészítés…</div><div class="generation-track" role="progressbar" aria-label="Generálás folyamatban"><div class="generation-fill"></div></div><button class="generation-cancel" id="generationCancel" type="button">Megszakítás</button></section></div><main>
+<header class="top"><div><h1>Storytime</h1><div class="sub">Mesegenerálás · saját hang · helyi XTTS-v2</div></div><div class="diagGroup"><div class="status" id="status" role="status" aria-live="polite">Kapcsolódás a motorhoz…</div><div class="status" id="tunnelStatus" role="status" aria-live="polite">ALAGÚT: ELLENŐRZÉS…</div><button id="recoverBtn" class="secondary recoverBtn" type="button" title="Kapcsolatok és modellek helyreállítása">↻ Helyreállítás</button><div id="recoveryState" class="small" aria-live="polite"></div></div></header>
+<nav class="mobile-nav" aria-label="Gyors navigáció">
+  <div class="nav-group nav-group-common">
+    <span class="nav-group-label">Tartalom</span>
+    <div class="nav-group-links"><a href="#page-voice">Hangprofilok</a><a href="#page-planner">Mese&#237;r&#225;s</a><a href="/characters">Karakterek</a><a href="#page-editor">Felolvas&#225;s</a><a href="#page-library">K&#246;nyvt&#225;r</a></div>
+  </div>
+  <div class="nav-group nav-group-admin">
+    <span class="nav-group-label">Adminisztr&#225;ci&#243;</span>
+    <div class="nav-group-links"><a href="#page-storage">T&#225;rhely</a><a href="#page-sharing">Megoszt&#225;s</a><a href="#page-maintenance">Karbantart&#225;s</a><a href="/admin/users">Felhaszn&#225;l&#243;k</a></div>
+  </div>
+</nav>
+<section class="card" id="sharingCard" data-page="sharing">
+<h2>Külső megosztás · Cloudflare Tunnel</h2>
+<div class="row" style="align-items:center"><label class="aspect" style="flex:1"><input id="shareToggle" type="checkbox"> Külső vendég-hozzáférés engedélyezése</label><span class="tag" id="shareState">ELLENŐRZÉS…</span></div>
+<details id="sharingDetails" class="profile-settings">
+<summary>Részletek, vendéglink és hozzáférési napló</summary>
+<p class="hint">A vendégfelület különálló, korlátozott felület. A teljes admin felület és az admin API-k nem érhetők el a nyilvános linken.</p>
+<div id="shareInfo" class="recommend" role="alert" aria-live="assertive">Kikapcsolt megosztásnál a nyilvános vendégoldal megjelenik, de a belépés, a munkaterület és a vendég API-k nem használhatók. A karbantartási mód ettől független beállítás.</div>
+<div class="small"><span id="shareUrlLabel">Nyilvános vendéglink:</span> <a id="shareUrl" href="#" target="_blank" rel="noopener">Tunnel indulására vár…</a></div>
+<div class="small" id="shareUrlHint">A publikus cím ellenőrzése…</div>
+<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px">
+ <button type="button" class="secondary" id="restartCloudflareBtn">Tunnel újraindítása</button>
+</div>
+<div class="small" id="cloudflareActionState" role="status" aria-live="polite"></div>
+<h3 style="font-size:14px;margin:16px 0 6px">Külső hozzáférési próbálkozások</h3>
+<div class="tableWrap" id="shareEvents">Még nincs rögzített próbálkozás.</div>
+</details>
+</section>
+<section class="card" id="maintenanceCard" data-page="maintenance">
+<h2>Vendégoldal karbantartási módja</h2>
+<p class="hint">A kapcsoló a teljes vendégfelületet ideiglenesen lezárja. Az adminisztráció elérhető marad, a vendégfiókok és a mentett tartalmak nem változnak.</p>
+<div class="row" style="align-items:center">
+ <label class="aspect" style="flex:1"><input id="maintenanceToggle" type="checkbox"> Vendégoldal karbantartási módja</label>
+ <span class="tag" id="maintenanceState">ELLENŐRZÉS…</span>
+</div>
+<div class="recommend" id="maintenanceInfo" role="status" aria-live="polite">A beállítás állapotának ellenőrzése…</div>
+<div class="small" id="maintenanceActionState" role="status" aria-live="polite"></div>
+</section>
+<section class="card" id="voiceCard" data-page="voice">
+<h2>Hangprofilok kezelése</h2>
+<label for="voiceProfile">Aktív hangprofil</label>
+<select id="voiceProfile"><option value="">Hangprofilok betöltése…</option></select>
+<details class="profile-settings">
+<summary>Hangprofilok kezelése · új profil, átnevezés vagy törlés</summary>
+<p class="hint">A hangminták ezen a PC-n maradnak. Csendes helyen, háttérzaj és zene nélkül olvasd fel a teljes mintaszöveget természetes hangon. Ne suttogj és ne színészkedj; tartsd a mikrofont kényelmes, állandó távolságban.</p>
+<div class="voiceSample" id="voiceSampleText" aria-label="Felolvasand&#243; hangminta"><h3>Felolvasand&#243; mintasz&#246;veg</h3><p class="voiceSampleIntro">R&#246;gz&#237;tsd a hat szekci&#243;t k&#252;l&#246;n-k&#252;l&#246;n, mindegyiket saj&#225;t felv&#233;tellel. A rendszer a hat felv&#233;telb&#337;l egyetlen hangprofilt k&#233;sz&#237;t. B&#225;rmelyik szekci&#243;t &#250;jra felveheted an&#233;lk&#252;l, hogy a t&#246;bbit elvesz&#237;ten&#233;d.</p><section><strong>1. Term&#233;szetes besz&#233;d</strong><p>J&#243; est&#233;t! Ezt a sz&#246;veget az&#233;rt olvasom fel, hogy a rendszer megismerje a hangom jellegzetes hangz&#225;s&#225;t. K&#233;nyelmesen &#252;l&#246;k, a mikrofont&#243;l megfelel&#337; t&#225;vols&#225;got tartok, &#233;s &#250;gy besz&#233;lek, ahogy a mindennapokban szoktam. Nem kell k&#252;l&#246;n&#246;sen sz&#233;pen vagy &#252;nnep&#233;lyesen besz&#233;lnem. A legjobb, ha nyugodt, egyenletes &#233;s term&#233;szetes marad a hangom.</p></section>
+<section><strong>2. Le&#237;r&#243; sz&#246;veg</strong><p>A kiskert v&#233;g&#233;ben egy &#246;reg di&#243;fa &#225;llt. Reggelente madarak &#233;nekeltek az &#225;gai k&#246;z&#246;tt, d&#233;lut&#225;n pedig a levelek halkan susogtak a sz&#233;lben. Egy nap apr&#243; s&#252;n baktatott el&#337; a bokrok al&#243;l. Meg&#225;llt, k&#246;r&#252;ln&#233;zett, majd &#243;vatosan tov&#225;bbindult a puha avaron. A ker&#237;t&#233;s mellett sz&#237;nes vir&#225;gok ny&#237;ltak, a kerti &#250;ton pedig apr&#243; kavicsok csillogtak az es&#337; ut&#225;n. A t&#225;volb&#243;l egy kutya ugat&#225;sa hallatszott, azt&#225;n ism&#233;t csend lett.</p></section>
+<section><strong>3. P&#225;rbesz&#233;d &#233;s k&#233;rd&#233;sek</strong><p>&ndash; Vajon merre vezet ez az &#246;sv&#233;ny? &ndash; k&#233;rdezte a s&#252;n.<br>&ndash; A nagy t&#246;lgyf&#225;hoz, azt&#225;n le a patakhoz &ndash; felelte egy k&#237;v&#225;ncsi v&#246;r&#246;sbegy.<br>&ndash; &#201;s messze van m&#233;g?<br>&ndash; Nincs olyan messze, csak figyeld az &#250;t menti jeleket!<br>A s&#252;n elmosolyodott. &ndash; Akkor induljunk egy&#252;tt! De v&#225;rj csak, mit hallott&#225;l az el&#337;bb? Mintha valaki a nevemet mondta volna.</p></section>
+<section><strong>4. V&#225;ltozatos hangok &#233;s hangs&#250;lyok</strong><p>P&#233;ter p&#233;nteken friss p&#233;ks&#252;tem&#233;nyt &#233;s h&#225;rom pog&#225;cs&#225;t v&#225;s&#225;rolt. A csomagban alma, k&#246;rte, sz&#337;l&#337; &#233;s egy kis csokol&#225;d&#233; lapult. Azt&#225;n meg&#225;llt, &#233;s hangosan felolvasta a cetlit: &bdquo;K&#233;rlek, hozz m&#233;g vizet, n&#233;h&#225;ny szem di&#243;t &#233;s egy &#252;veg sz&#246;rp&#246;t!&rdquo; A szavakat tiszt&#225;n ejtem ki, a mondat v&#233;g&#233;n pedig hagyom term&#233;szetesen lecsengeni a hangomat.</p></section>
+<section><strong>5. Nyugodt, esti hangulat</strong><p>Kint lassan este lett. Az &#233;g alj&#225;n narancss&#225;rga f&#233;ny derengett, az els&#337; csillagok pedig sorra felragyogtak. A h&#225;z ablak&#225;b&#243;l meleg f&#233;ny sz&#369;r&#337;d&#246;tt ki. Bent valaki becsukta a k&#246;nyvet, elpakolta a j&#225;t&#233;kokat, &#233;s j&#243; &#233;jszak&#225;t k&#237;v&#225;nt. A kert elcsendesedett, a f&#225;k lombja alig mozdult. Minden a hely&#233;re ker&#252;lt, &#233;s lassan bek&#246;sz&#246;nt&#246;tt a nyugodt &#233;jszaka.</p></section>
+<section><strong>6. Kifejez&#337; besz&#233;d</strong><p>Most egy kicsit lelkesebben mondom ezt a mondatot: siker&#252;lt, megtal&#225;ltuk a helyes utat! Ut&#225;na visszat&#233;rek a megszokott, nyugodt hanger&#337;mh&#246;z. Egy k&#233;rd&#233;s lehet k&#237;v&#225;ncsi, egy kijelent&#233;s hat&#225;rozott, egy t&#246;rt&#233;net pedig csendes &#233;s megnyugtat&#243;. A hangom term&#233;szetes marad akkor is, ha v&#225;ltozik a mondatok ritmusa vagy hangs&#250;lya. K&#246;sz&#246;n&#246;m, hogy v&#233;gigolvastam ezt a sz&#246;veget.</p></section></div>
+<div class="small" id="sectionProgress" aria-live="polite">0 / 6 szekci&#243; r&#246;gz&#237;tve</div>
+<div class="row" style="margin-top:8px"><button id="createSectionVoiceBtn" type="button" disabled>Hangprofil l&#233;trehoz&#225;sa a 6 felv&#233;telb&#337;l</button></div>
+<div class="small" id="sectionRecordState" aria-live="polite">V&#225;lassz egy szekci&#243;t, majd r&#246;gz&#237;tsd &#233;s hallgasd vissza.</div>
+<div class="row">
+ <div><label for="voiceName">Profil neve / új hang neve</label><input id="voiceName" type="text" maxlength="40" value="Apa" placeholder="Pl. Apa, Anya, Nagyi"></div>
+ <div style="display:flex;align-items:end"><button id="renameVoiceBtn" class="secondary" type="button">Átnevezés</button></div>
+</div>
+<div class="row" style="margin-top:8px">
+ <button id="deleteVoiceBtn" class="secondary" type="button">Profil törlése</button>
+</div>
+<div class="globalSampleRow"><label for="voiceFile">Globális hangminta hozzáadása / cseréje</label><input id="voiceFile" type="file" accept="audio/*"></div>
+<div id="voiceState">Hangprofilok betöltése…</div><div id="uploadMessage" class="small" aria-live="polite"></div>
+<p class="small">A felvétel ezen a PC-n marad, nem kerül felhőbe.</p>
+</details>
+</section>
+
+<section class="card" id="plannerCard" data-page="planner">
+<h2>Meseírás</h2>
+<p class="hint">Állítsd be a mese világát. A generátor ezekből teljes történetet ír. A felolvasás a Hangprofilok oldalon aktívként kiválasztott hangprofilt használja, a szöveg és az elkészült hang pedig külön letölthető.</p>
+<label for="theme">Téma / kiinduló ötlet</label>
+<input id="theme" type="text" maxlength="180" value="Luna - a 3 éves kislány - és a pici holdmanó kalandja" placeholder="Pl. egy robot, aki barátot keres; kirándulás a Holdra…">
+<label>Értékek és motívumok <span class="small">(többet is választhatsz)</span></label>
+<div class="aspects" id="aspects">
+<label class="aspect"><input type="checkbox" value="család" checked> Család, összetartozás</label>
+<label class="aspect"><input type="checkbox" value="barátság" checked> Barátság, elfogadás</label>
+<label class="aspect"><input type="checkbox" value="állatok" checked> Állatok, természet</label>
+<label class="aspect"><input type="checkbox" value="bátorság"> Bátorság, önbizalom</label>
+<label class="aspect"><input type="checkbox" value="kedvesség és empátia"> Kedvesség, empátia</label>
+<label class="aspect"><input type="checkbox" value="együttműködés"> Együttműködés, csapatmunka</label>
+<label class="aspect"><input type="checkbox" value="kíváncsiság és felfedezés"> Kíváncsiság, felfedezés</label>
+<label class="aspect"><input type="checkbox" value="kitartás és problémamegoldás"> Kitartás, problémamegoldás</label>
+<label class="aspect"><input type="checkbox" value="érzelmek felismerése és kezelése"> Érzelmek megértése</label>
+<label class="aspect"><input type="checkbox" value="humor és játék"> Humor, játékosság</label>
+<label class="aspect"><input type="checkbox" value="felelősség és önállóság"> Felelősség, önállóság</label>
+<label class="aspect"><input type="checkbox" value="másság elfogadása"> Különbözőség elfogadása</label>
+</div>
+<div class="row">
+<div><label for="age">Célkorosztály</label><select id="age"><option value="2-3">2–3 év</option><option value="3-5" selected>3–5 év</option><option value="5-7">5–7 év</option><option value="8-10">8–10 év</option></select></div>
+<div><label for="length">Mese hossza</label><select id="length"><option value="short" selected>Rövid · 2–3 perc</option><option value="medium">Közepes · 4–6 perc</option><option value="long">Hosszú · 7–9 perc</option></select></div>
+</div>
+<details class="profile-settings character-picker" id="storyCharacterChoices">
+<summary>Szereplők ehhez a meséhez <span id="selectedCharacterCount" class="tag">0 / 5 kiválasztva</span></summary>
+<p class="hint">Válassz a mentett karaktereid közül. Új karaktert a külön Karakterek oldalon hozhatsz létre.</p>
+<div id="storyCharacterChecks" class="aspects"><span class="small">Karakterek betöltése…</span></div>
+<a href="/characters" class="small">Karakterek kezelése →</a>
+</details>
+<label for="intensity">Izgalmi szint</label>
+<div class="rangeRow"><input id="intensity" type="range" min="1" max="5" step="1" value="2"><div class="rangeValue" id="intensityLabel">2 · Enyhén kalandos</div></div>
+<div class="recommend"><strong>Ajánlott esti meséhez:</strong> 2–3 éves korban rövid, 1–2-es izgalmi szint, kevés szereplő, sok ismétlődés és nyugodt lezárás. 3–5 éveseknek jó kiindulás a 2-es szint és a 4–6 perces hossz. A kiválasztott értékeket a történetbe szőjük, nem didaktikus tanmeseként.</div>
+<label for="language">A mese nyelve</label>
+<select id="language"><option value="hu" selected>Magyar</option><option value="en">English</option><option value="de">Deutsch</option><option value="pl">Polski</option><option value="cs">Čeština</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="nl">Nederlands</option><option value="ru">Русский</option></select>
+<div class="actions"><button id="storyBtn">Mese megírása</button></div>
+<div id="message" aria-live="polite"></div>
+</section>
+
+<section class="card" id="editorCard" data-page="editor">
+<h2>Mese és felolvasás</h2>
+<p class="hint">A generált mesét szabadon szerkesztheted. A Hang létrehozása a Hangprofilok oldalon kiválasztott aktív hangprofilt használja (saját feltöltött profilt is); a kész meseszöveget és a generált hangfájlt külön letöltheted.</p>
+<label for="story">Meseszöveg</label><textarea id="story" maxlength="12000" placeholder="A mese itt jelenik meg… vagy írd be / szerkeszd kézzel."></textarea>
+<div class="small" id="count">0 / 12 000 karakter</div>
+<div class="actions"><button id="generateBtn" disabled>Hang létrehozása</button><button id="playBtn" class="secondary" disabled>Hang lejátszása</button></div>
+<div id="audioState" class="small" aria-live="polite">Hangállapot ellenőrzése…</div>
+<div id="work" class="work" role="status" aria-live="polite"><div class="spinner"></div><div style="flex:1"><div class="workText" id="workText">Feldolgozás folyamatban…</div><div class="progressTrack"><div class="progressBar"></div></div></div></div><div id="output"><audio id="player" controls></audio><a id="audioDownload" class="small" hidden>Hangfájl letöltése (.wav)</a></div>
+</section>
+<section class="card" id="libraryCard" data-page="library">
+<h2>Mentett mesék</h2>
+<p class="hint">A szerkesztőben lévő mese automatikusan megmarad ezen a böngészőn. A fontos történeteket külön is elmentheted, címkékkel és szűrőkkel.</p>
+<div class="actions">
+<button id="saveStoryBtn">Aktuális mese mentése</button>
+<button id="exportCurrentBtn" class="secondary">Aktuális mese exportálása (.txt)</button>
+</div>
+<div class="actions"><button id="exportLibraryBtn" class="secondary">Teljes könyvtár exportálása (.json)</button></div>
+<div id="draftState" class="small" aria-live="polite">A piszkozat automatikusan mentődik ebben a böngészőben.</div>
+<label for="filterAge">Szűrés korosztály szerint</label>
+<select id="filterAge"><option value="">Minden korosztály</option><option value="2-3">2–3 év</option><option value="3-5">3–5 év</option><option value="5-7">5–7 év</option><option value="8-10">8–10 év</option></select>
+<label for="filterLength">Szűrés hossz szerint</label>
+<select id="filterLength"><option value="">Minden hossz</option><option value="short">Rövid</option><option value="medium">Közepes</option><option value="long">Hosszú</option></select>
+<label for="filterIntensity">Szűrés izgalmi szint szerint</label>
+<select id="filterIntensity"><option value="">Minden szint</option><option value="1">1 · Nagyon nyugodt</option><option value="2">2 · Enyhén kalandos</option><option value="3">3 · Közepesen izgalmas</option><option value="4">4 · Izgalmasabb kaland</option><option value="5">5 · Kifejezetten kalandos</option></select>
+<div id="storyLibrary" style="margin-top:14px"></div>
+</section>
+<section class="card" id="storageCard" data-page="storage">
+<h2>Tárhelykezelés</h2>
+<p class="hint">A PC-n tárolt generált WAV-fájlok áttekintése és törlése. A mentett mesék, a piszkozat és a saját hangmintád nem törölhető innen.</p>
+<div id="storageSummary" class="small">Tárhelyadatok betöltése…</div>
+<div class="actions">
+<button id="refreshStorageBtn" class="secondary">Frissítés</button>
+<button id="deleteAllCacheBtn" class="secondary">Összes gyorsítótár törlése</button>
+<button id="deleteAllAudioBtn" class="secondary">Összes generált hang törlése</button>
+</div>
+<div id="storageFiles" style="margin-top:12px"></div>
+<div id="storageMessage" class="small" aria-live="polite"></div>
+</section>
+<footer class="small" id="runtimeInfo" aria-live="polite">A futtatókörnyezet állapotának ellenőrzése…</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let voiceUploadBusy=false;
+const intensityNames={1:"Nagyon nyugodt",2:"Enyhén kalandos",3:"Közepesen izgalmas",4:"Izgalmasabb kaland",5:"Kifejezetten kalandos"};
+function updateIntensity(){$("intensityLabel").textContent=$("intensity").value+" · "+intensityNames[$("intensity").value];}
+function updateCount(){$("count").textContent=$("story").value.length.toLocaleString("hu-HU")+" / 12 000 karakter";}
+const DRAFT_KEY="storytime.draft.v1", LIB_KEY="storytime.library.v1";
+const ageLabels={"2-3":"2–3 év","3-5":"3–5 év","5-7":"5–7 év","8-10":"8–10 év"};
+const lengthLabels={short:"Rövid",medium:"Közepes",long:"Hosszú"};
+let draftTimer=null;
+function selectedMeta(){return {age:$("age").value,length:$("length").value,intensity:Number($("intensity").value),language:$("language").value,theme:$("theme").value.trim(),aspects:[...document.querySelectorAll("#aspects input:checked")].map(x=>x.value)};}
+function readLibrary(){try{const v=JSON.parse(localStorage.getItem(LIB_KEY)||"[]");return Array.isArray(v)?v:[];}catch{return [];}}
+function saveDraft(){
+ try{
+  const value={text:$("story").value,meta:selectedMeta(),updatedAt:new Date().toISOString()};
+  localStorage.setItem(DRAFT_KEY,JSON.stringify(value));
+  $("draftState").textContent=value.text.trim()?"Piszkozat automatikusan mentve ezen az eszközön.":"Üres piszkozat.";
+ }catch(e){$("draftState").textContent="A piszkozat mentése nem sikerült: "+e.message;}
+}
+function scheduleDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,350);}
+function restoreDraft(){
+ try{
+  const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");if(!d)return;
+  if(typeof d.text==="string")$("story").value=d.text;
+  if(d.meta){
+   if(d.meta.age)$("age").value=d.meta.age;
+   if(d.meta.length)$("length").value=d.meta.length;
+   if(d.meta.intensity)$("intensity").value=d.meta.intensity;
+   if(d.meta.language)$("language").value=d.meta.language;
+   if(d.meta.theme){$("theme").value=d.meta.theme==="Egy kis róka különös éjszakai kalandja az erdőben"?"Luna - a 3 éves kislány - és a pici holdmanó kalandja":d.meta.theme;}
+   if(Array.isArray(d.meta.aspects))document.querySelectorAll("#aspects input").forEach(x=>x.checked=d.meta.aspects.includes(x.value));
+  }
+  updateIntensity();updateCount();
+  $("draftState").textContent=d.text?"Korábbi piszkozat visszaállítva.":"Nincs korábbi mese a piszkozatban.";
+ }catch(e){$("draftState").textContent="A korábbi piszkozat nem olvasható.";}
+}
+function downloadText(filename,content,type){
+ const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function safeFilename(name){return (name||"mese").normalize("NFKD").replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60)||"mese";}
+function storyTitle(text,theme){const first=(text||"").trim().split(/\r?\n/).find(x=>x.trim())||theme||"Névtelen mese";return first.replace(/^#+\s*/,"").slice(0,90);}
+
+async function playStoryAudio(item,download=false){
+ const language=item.language||"hu";
+ const payload={text:item.text,language,voice_id:item.voiceId||$("voiceProfile").value||null,title:item.title||"mese"};
+ try{
+  $("draftState").textContent=download?"Hangfájl ellenőrzése / előkészítése…":"Hangfájl ellenőrzése…";
+  const checkResponse=await fetch("/api/audio-cache/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const check=await checkResponse.json();if(!checkResponse.ok)throw Error(check.detail||"Hangtár ellenőrzése sikertelen");
+  let audio=check;
+  if(!check.cached){
+   $("draftState").textContent="Ehhez a meséhez még nincs hangfájl. A felolvasás most elkészül és elmentődik…";
+   const response=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+   audio=await response.json();if(!response.ok)throw Error(audio.detail||"Hanggenerálási hiba");
+  }
+  if(!audio.audio_url||!audio.filename)throw Error("A hangfájl nem található.");
+  const saved=readLibrary(),savedItem=saved.find(x=>x.id===item.id);
+  if(savedItem){savedItem.audioFilename=audio.filename;savedItem.audioReady=true;localStorage.setItem(LIB_KEY,JSON.stringify(saved));renderLibrary();}
+  if(download){
+   const response=await fetch("/api/audio-download/"+encodeURIComponent(audio.filename));
+   if(!response.ok)throw Error("A hangfájl letöltése nem sikerült.");
+   const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download=safeFilename(item.title)+".wav";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+   $("draftState").textContent=audio.cached?"A korábban mentett hangfájl letöltése elindult.":"A hang elkészült, elmentődött és letöltése elindult.";
+  }else{
+   $("player").src=audio.audio_url+"?t="+Date.now();$("output").style.display="block";
+   $("audioDownload").href="/api/audio-download/"+encodeURIComponent(audio.filename);
+   $("audioDownload").download=safeFilename(item.title)+".wav";$("audioDownload").hidden=false;
+   $("editorCard").scrollIntoView({behavior:"smooth",block:"start"});
+   await $("player").play().catch(()=>{});
+   $("draftState").textContent=audio.cached?"A mentett hangfájl lejátszása (újragenerálás nélkül).":"A hang elkészült, elmentődött és lejátszásra kész.";
+  }
+ }catch(e){$("draftState").textContent="Hanghiba: "+e.message;}
+}
+function renderLibrary(){
+ const all=readLibrary(),age=$("filterAge").value,len=$("filterLength").value,intensity=$("filterIntensity").value;
+ const items=all.filter(x=>(!age||x.age===age)&&(!len||x.length===len)&&(!intensity||String(x.intensity)===intensity)).sort((a,b)=>b.savedAt.localeCompare(a.savedAt));
+ const host=$("storyLibrary");host.replaceChildren();
+ if(!items.length){const p=document.createElement("p");p.className="small";p.textContent=all.length?"Nincs a szűrésnek megfelelő mese.":"Még nincs külön elmentett mese.";host.appendChild(p);return;}
+ for(const item of items){
+  const card=document.createElement("div");card.className="libraryItem";
+  const title=document.createElement("div");title.className="libraryTitle";title.textContent=item.title;
+  const meta=document.createElement("div");meta.className="libraryMeta";meta.textContent=(ageLabels[item.age]||item.age)+" · "+(lengthLabels[item.length]||item.length)+" · Izgalmi szint "+item.intensity+"/5 · "+(item.language||"hu")+" · "+(item.audioReady?"Hang mentve":"Hang még nincs") +" · "+new Date(item.savedAt).toLocaleString("hu-HU");
+  const tags=document.createElement("div");tags.className="libraryMeta";tags.textContent="Motívumok: "+((item.aspects||[]).join(", ")||"nincs megadva");
+  const actions=document.createElement("div");actions.className="libraryActions";
+  const add=(label,fn,secondary=true)=>{const b=document.createElement("button");b.textContent=label;if(secondary)b.className="secondary";b.addEventListener("click",fn);actions.appendChild(b);};
+  add("Betöltés",()=>{ $("story").value=item.text; $("age").value=item.age; $("length").value=item.length; $("intensity").value=item.intensity; $("language").value=item.language||"hu"; $("theme").value=item.theme||""; document.querySelectorAll("#aspects input").forEach(x=>x.checked=(item.aspects||[]).includes(x.value));updateIntensity();updateCount();saveDraft();$("story").scrollIntoView({behavior:"smooth",block:"center"});$("message").textContent="Elmentett mese betöltve. Szerkesztheted vagy felolvashatod.";});
+  add("Cím átnevezése",()=>{const next=prompt("A mese új címe:",item.title||"");if(next===null)return;const clean=next.trim();if(!clean){alert("A cím nem lehet üres.");return;}item.title=clean;localStorage.setItem(LIB_KEY,JSON.stringify(all));renderLibrary();$("draftState").textContent="A mese címe frissítve: "+clean;});
+  add("Export .txt",()=>downloadText(safeFilename(item.title)+".txt",item.text,"text/plain;charset=utf-8"));
+  add("Hang lejátszása / létrehozása",()=>playStoryAudio(item,false));
+  add("Hang letöltése",()=>playStoryAudio(item,true));
+  add("Törlés",()=>{if(!confirm("Törlöd ezt a mentett mesét?"))return;localStorage.setItem(LIB_KEY,JSON.stringify(readLibrary().filter(x=>x.id!==item.id)));renderLibrary();});
+  card.append(title,meta,tags,actions);host.appendChild(card);
+ }
+}
+function saveStoryWithAudio(text,filename){
+ const meta=selectedMeta(),title=storyTitle(text,meta.theme),voiceId=$("voiceProfile").value||null,all=readLibrary();
+ let item=all.find(x=>x.text===text&&x.language===meta.language&&x.voiceId===voiceId);
+ if(item){item.audioFilename=filename;item.audioReady=true;if(!item.title)item.title=title;}
+ else{item={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),title,text,...meta,voiceId,audioFilename:filename,audioReady:true,savedAt:new Date().toISOString()};all.push(item);}
+ try{localStorage.setItem(LIB_KEY,JSON.stringify(all));renderLibrary();$("draftState").textContent="A mese és a hozzá tartozó hang elmentve: "+title;}catch(e){$("draftState").textContent="A mese/hang könyvtári mentése nem sikerült: "+e.message;}
+}
+function saveCurrentStory(){
+ const text=$("story").value.trim();if(text.length<2){$("draftState").textContent="Nincs menthető meseszöveg.";return;}
+ const meta=selectedMeta(),title=storyTitle(text,meta.theme),all=readLibrary(),voiceId=$("voiceProfile").value||null;
+ let item=all.find(x=>x.text===text&&x.language===meta.language&&x.voiceId===voiceId);
+ if(item){Object.assign(item,meta,{voiceId});if(!item.title)item.title=title;}else{item={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),title,text,...meta,voiceId,savedAt:new Date().toISOString()};all.push(item);}
+ try{localStorage.setItem(LIB_KEY,JSON.stringify(all));renderLibrary();$("draftState").textContent="Mese elmentve a könyvtárba: "+title;}catch(e){$("draftState").textContent="Mentési hiba (megtelt a böngésző tárhelye?): "+e.message;}
+}
+function exportCurrentStory(){
+ const text=$("story").value.trim();if(!text){$("draftState").textContent="Nincs exportálható meseszöveg.";return;}
+ const m=selectedMeta(),header=["Cím: "+storyTitle(text,m.theme),"Korosztály: "+(ageLabels[m.age]||m.age),"Hossz: "+(lengthLabels[m.length]||m.length),"Izgalmi szint: "+m.intensity+"/5","Nyelv: "+m.language,"Motívumok: "+m.aspects.join(", "),"Téma: "+m.theme,""].join("\r\n");
+ downloadText(safeFilename(storyTitle(text,m.theme))+".txt",header+text,"text/plain;charset=utf-8");
+}
+function exportLibrary(){downloadText("storytime-konyvtar.json",JSON.stringify(readLibrary(),null,2),"application/json;charset=utf-8");}
+
+function formatBytes(bytes){
+ if(bytes<1024)return bytes+" B";
+ const units=["KB","MB","GB","TB"];let value=bytes/1024,index=0;
+ while(value>=1024&&index<units.length-1){value/=1024;index++;}
+ return value.toLocaleString("hu-HU",{maximumFractionDigits:2})+" "+units[index];
+}
+async function refreshStorage(){
+ const summary=$("storageSummary"),host=$("storageFiles");
+ try{
+  const r=await fetch("/api/storage",{cache:"no-store"}),data=await r.json();
+  if(!r.ok)throw Error(data.detail||"Tárhelyadatok nem érhetők el");
+  summary.textContent="Generált hangfájlok: "+data.file_count+" db · "+formatBytes(data.total_bytes)+
+   " | Mesékhez rendelt hangok: "+formatBytes(data.story_bytes)+" | Régi hangfájlok: "+formatBytes(data.legacy_bytes)+
+   " | Hangprofilok (védettek): "+formatBytes(data.voice_sample_bytes);
+  host.replaceChildren();
+  if(!data.files.length){const p=document.createElement("p");p.className="small";p.textContent="Nincs generált hangfájl.";host.appendChild(p);return;}
+  for(const file of data.files){
+   const row=document.createElement("div");row.className="libraryItem";
+   const title=document.createElement("div");title.className="libraryTitle";
+   title.textContent=(file.kind==="story"?"Mesehang":file.kind==="cache"?"Gyorsítótár":"Régebbi hangfájl")+" · "+formatBytes(file.size);
+   const meta=document.createElement("div");meta.className="libraryMeta";
+   meta.textContent=file.filename+" · "+new Date(file.modified*1000).toLocaleString("hu-HU");
+   const actions=document.createElement("div");actions.className="libraryActions";
+   const del=document.createElement("button");del.className="secondary";del.textContent="Törlés";
+   del.addEventListener("click",()=>deleteStorageFile(file));
+   actions.appendChild(del);row.append(title,meta,actions);host.appendChild(row);
+  }
+ }catch(e){summary.textContent="Tárhelyhiba: "+e.message;}
+}
+async function deleteStorageFile(file){
+ if(!confirm("Végleg törlöd ezt a hangfájlt?\n"+file.filename+"\nMéret: "+formatBytes(file.size)))return;
+ try{
+  const r=await fetch("/api/storage/"+encodeURIComponent(file.filename),{method:"DELETE"});
+  const d=await r.json();if(!r.ok)throw Error(d.detail||"Törlés sikertelen");
+  $("storageMessage").textContent="Törölve. Felszabadított tárhely: "+formatBytes(d.freed_bytes);
+  await refreshStorage();
+ }catch(e){$("storageMessage").textContent="Törlési hiba: "+e.message;}
+}
+async function deleteAllCache(){
+ const r=await fetch("/api/storage",{cache:"no-store"}),data=await r.json();
+ const files=(data.files||[]).filter(x=>x.kind==="cache"||x.kind==="story");
+ if(!files.length){$("storageMessage").textContent="Nincs törölhető gyorsítótár.";return;}
+ const bytes=files.reduce((sum,x)=>sum+x.size,0);
+ if(!confirm("Törlöd az összes "+files.length+" gyorsítótár-fájlt?\nFelszabaduló tárhely: "+formatBytes(bytes)+"\nA mentett történetek megmaradnak, de hangjukat újra kell generálni."))return;
+ let removed=0,freed=0;
+ for(const file of files){
+  try{const response=await fetch("/api/storage/"+encodeURIComponent(file.filename),{method:"DELETE"});if(response.ok){const d=await response.json();removed++;freed+=d.freed_bytes||0;}}catch{}
+ }
+ $("storageMessage").textContent="Törölve: "+removed+"/"+files.length+" fájl · Felszabadítva: "+formatBytes(freed);
+ await refreshStorage();
+}
+async function deleteAllAudio(){
+ const r=await fetch("/api/storage",{cache:"no-store"}),data=await r.json();
+ const files=data.files||[];
+ if(!files.length){$("storageMessage").textContent="Nincs törölhető generált hangfájl.";return;}
+ const bytes=files.reduce((sum,x)=>sum+x.size,0);
+ if(!confirm("Végleg törlöd az összes "+files.length+" generált hangfájlt?\nFelszabaduló tárhely: "+formatBytes(bytes)+"\nA mesék szövege és a saját hangmintád megmarad. A hangokat újra kell generálni."))return;
+ let removed=0,freed=0;
+ for(const file of files){
+  try{const response=await fetch("/api/storage/"+encodeURIComponent(file.filename),{method:"DELETE"});if(response.ok){const d=await response.json();removed++;freed+=d.freed_bytes||0;}}catch{}
+ }
+ $("storageMessage").textContent="Törölve: "+removed+"/"+files.length+" fájl · Felszabadítva: "+formatBytes(freed);
+ await refreshStorage();
+}
+let voiceProfiles=[];
+async function loadVoices(selectId=null){
+ const select=$("voiceProfile");
+ try{
+  const r=await fetch("/api/voices",{cache:"no-store"}),d=await r.json();
+  if(!r.ok)throw Error(d.detail||"Hangprofilok nem tölthetők be");
+  voiceProfiles=d.voices||[];
+  select.replaceChildren();
+  for(const v of voiceProfiles){
+   const o=document.createElement("option");o.value=v.id;
+   o.textContent=v.name+" · "+(v.duration?Math.round(v.duration)+" mp":"mentett hang");
+   select.appendChild(o);
+  }
+  const active=selectId||d.active_voice_id||voiceProfiles[0]?.id||"";
+  if(active)select.value=active;
+  const current=voiceProfiles.find(v=>v.id===select.value);
+  $("voiceName").value=current?.name||"";
+  $("voiceState").textContent=voiceProfiles.length
+   ? voiceProfiles.length+" mentett hangprofil · Aktív: "+(current?.name||"nincs kiválasztva")
+   : "Még nincs feltöltött hangprofil.";
+  $("generateBtn").disabled=!voiceProfiles.length;
+ }catch(e){
+  select.replaceChildren();const o=document.createElement("option");o.value="";o.textContent="Hangprofilok nem érhetők el";select.appendChild(o);
+  $("voiceState").textContent="Hangprofilhiba: "+e.message;
+ }
+}
+$("voiceProfile").addEventListener("change",async()=>{
+ const id=$("voiceProfile").value;
+ const current=voiceProfiles.find(v=>v.id===id);
+ $("voiceName").value=current?.name||"";
+ try{const r=await fetch("/api/voices/active",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voice_id:id})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Aktiválás sikertelen");$("voiceState").textContent="Aktív hangprofil: "+(current?.name||"");}
+ catch(e){$("voiceState").textContent="Profilváltási hiba: "+e.message;}
+});
+$("renameVoiceBtn").addEventListener("click",async()=>{
+ const id=$("voiceProfile").value,name=$("voiceName").value.trim();
+ if(!id||!name){$("voiceState").textContent="Válassz profilt és adj meg egy nevet.";return;}
+ try{const r=await fetch("/api/voices/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Átnevezés sikertelen");await loadVoices(id);$("voiceState").textContent="Profil átnevezve: "+name;}
+ catch(e){$("voiceState").textContent="Átnevezési hiba: "+e.message;}
+});
+$("deleteVoiceBtn").addEventListener("click",async()=>{
+ const id=$("voiceProfile").value,current=voiceProfiles.find(v=>v.id===id);
+ if(!id||!current)return;
+ if(!confirm("Végleg törlöd ezt a hangprofilt?\\n"+current.name+"\\nA hozzá tartozó hangfájl is törlődik."))return;
+ try{const r=await fetch("/api/voices/"+encodeURIComponent(id),{method:"DELETE"});const d=await r.json();if(!r.ok)throw Error(d.detail||"Törlés sikertelen");await loadVoices();$("voiceState").textContent="Hangprofil törölve: "+current.name;}
+ catch(e){$("voiceState").textContent="Törlési hiba: "+e.message;}
+});
+$("recoverBtn").addEventListener("click",async()=>{
+ const btn=$("recoverBtn");if(btn.disabled)return;
+ btn.disabled=true;engineResetting=true;setResetButton(btn,true);renderTopDiag();btn.textContent="Helyreállítás…";$("recoveryState").textContent="Kapcsolatok ellenőrzése, TTS/GPU felszabadítása…";
+ try{
+  const r=await fetch("/api/recover",{method:"POST",cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status));
+  await Promise.all([loadVoices(),refreshStorage()]);
+  await refresh();
+  $("recoveryState").textContent="Kész: "+(d.actions||[]).join(" · ");
+ }catch(e){
+  $("recoveryState").textContent="Helyreállítás sikertelen: "+e.message+" — ellenőrizd, hogy a Story Engine szerver elérhető-e.";
+  engineDiag="API: HIBA";engineHealthy=false;renderTopDiag();
+ }finally{engineResetting=false;btn.disabled=false;setResetButton(btn,false);btn.textContent="↻ Helyreállítás";renderTopDiag();}
+});
+async function refresh(){
+ // Keep the last known diagnostic color during routine polling; only startup checks show yellow.
+ try{
+  const r=await fetch("/api/status",{cache:"no-store"});const s=await r.json();
+  const ttsState=s.tts_loaded?("BESZÉDSZINTÉZIS: BETÖLTVE ("+String(s.device||"ismeretlen").toUpperCase()+")"):"BESZÉDSZINTÉZIS: IGÉNY SZERINT";
+  const voiceState=s.voice_saved?"HANGPROFIL: KÉSZ":"HANGPROFIL: HIÁNYZIK";
+  const storyState=s.story_provider==="gemini"?(s.gemini_configured?"MESEMODELL: GEMINI – BEÁLLÍTVA":"MESEMODELL: GEMINI – API-KULCS HIÁNYZIK"):(s.story_ready?"MESEMODELL: OLLAMA – KÉSZ":"MESEMODELL: NEM ELÉRHETŐ");
+  const providerName=s.story_provider==="gemini"?"Google Gemini":"helyi Ollama";
+  $("runtimeInfo").textContent="Mesemodell: "+providerName+" ("+String(s.story_model||"ismeretlen modell")+"). Hanggenerálás: helyi XTTS ezen a számítógépen.";
+  engineDiag=["API: ELÉRHETŐ",voiceState,ttsState,storyState].join(" | ");
+  engineHealthy=!!(s.ready&&s.voice_saved&&(s.story_provider==="gemini"||s.story_ready));
+  engineChecking=false;renderTopDiag();
+  $("generateBtn").disabled=!(s.ready&&s.voice_saved);
+  if(!voiceProfiles.length && s.voice_saved){loadVoices();}
+  if(s.story_provider==="ollama"&&!s.story_ready)$("message").textContent="A helyi mesemodell ("+s.story_model+") nem érhető el. Ellenőrizd, hogy fut-e az Ollama.";
+ }catch(e){engineDiag="API: NEM ÉRHETŐ EL";engineHealthy=false;engineChecking=false;renderTopDiag();}
+}
+$("voiceFile").addEventListener("change",uploadGlobalVoiceSample);
+$("intensity").addEventListener("input",updateIntensity);
+$("story").addEventListener("input",()=>{updateCount();scheduleDraft();});
+updateIntensity();updateCount();
+const adminSectionRecordings = new Array(6).fill(null);
+let adminRecorder=null,adminStream=null,adminChunks=[],adminActiveSection=-1,adminUploadBusy=false;
+function updateAdminSectionProgress(){
+ const count=adminSectionRecordings.filter(Boolean).length;
+ $("sectionProgress").textContent=count+" / 6 szekció rögzítve";
+ $("createSectionVoiceBtn").disabled=count!==6;
+ document.querySelectorAll(".adminVoiceSectionControls").forEach((box,index)=>box.querySelector(".sectionStatus").textContent=adminSectionRecordings[index]?"Felvétel kész":"Nincs felvétel");
+}
+document.querySelectorAll("#voiceSampleText section").forEach((section,index)=>{
+ const controls=document.createElement("div");controls.className="adminVoiceSectionControls";controls.style.marginTop="9px";
+ const status=document.createElement("span");status.className="sectionStatus small";status.textContent="Nincs felvétel";
+ const row=document.createElement("div");row.className="sectionControlRow";
+ const record=document.createElement("button");record.type="button";record.className="secondary";record.textContent="Felvétel indítása";record.onclick=()=>startAdminSectionRecording(index);
+ const clear=document.createElement("button");clear.type="button";clear.className="secondary";clear.textContent="Felvétel törlése";clear.disabled=true;clear.onclick=()=>clearAdminSectionRecording(index);
+ row.append(record,clear);controls.append(status,row);section.append(controls);
+});
+function clearAdminSectionRecording(index){
+ if(adminRecorder&&adminRecorder.state!=="inactive"&&adminActiveSection===index)return;
+ adminSectionRecordings[index]=null;
+ const section=document.querySelectorAll("#voiceSampleText section")[index],player=section.querySelector("audio.sectionPreview");
+ if(player){if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.remove();}
+ const buttons=section.querySelectorAll(".sectionControlRow button");
+ buttons[0].textContent="Felvétel indítása";buttons[0].disabled=false;buttons[0].onclick=()=>startAdminSectionRecording(index);buttons[1].disabled=true;
+ updateAdminSectionProgress();$("sectionRecordState").textContent=(index+1)+". szekció felvétele törölve.";
+}
+async function startAdminSectionRecording(index){
+ if(adminRecorder&&adminRecorder.state!=="inactive"){if(adminActiveSection===index)adminRecorder.stop();return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$("sectionRecordState").textContent="A böngésző nem támogatja a mikrofonos rögzítést.";return;}
+ try{
+  adminActiveSection=index;
+  adminStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(x=>MediaRecorder.isTypeSupported(x));
+  adminRecorder=mime?new MediaRecorder(adminStream,{mimeType:mime}):new MediaRecorder(adminStream);
+  adminChunks=[];adminRecorder.ondataavailable=e=>{if(e.data.size)adminChunks.push(e.data);};
+  adminRecorder.onstop=()=>{
+   const blob=new Blob(adminChunks,{type:adminRecorder.mimeType||"audio/webm"});
+   if(blob.size<1000){$("sectionRecordState").textContent="A felvétel túl rövid vagy üres. Vedd fel újra.";}
+   else{
+    adminSectionRecordings[adminActiveSection]=blob;
+    const section=document.querySelectorAll("#voiceSampleText section")[adminActiveSection];
+    let player=section.querySelector("audio.sectionPreview");if(!player){player=document.createElement("audio");player.className="sectionPreview";player.controls=true;section.append(player);}
+    if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.dataset.url=URL.createObjectURL(blob);player.src=player.dataset.url;
+    $("sectionRecordState").textContent=(adminActiveSection+1)+". szekció rögzítve. Hallgasd vissza, vagy vedd fel újra.";
+   }
+   const active=adminActiveSection,buttons=document.querySelectorAll(".adminVoiceSectionControls")[active].querySelectorAll(".sectionControlRow button");
+   buttons[0].textContent="Új felvétel";buttons[0].disabled=false;buttons[0].onclick=()=>startAdminSectionRecording(active);buttons[1].disabled=!adminSectionRecordings[active];
+   adminStream?.getTracks().forEach(t=>t.stop());adminStream=null;adminRecorder=null;updateAdminSectionProgress();
+  };
+  adminRecorder.start();
+  const button=document.querySelectorAll(".adminVoiceSectionControls")[index].querySelector(".sectionControlRow button");
+  button.textContent="Felvétel leállítása";button.onclick=()=>{if(adminRecorder&&adminRecorder.state!=="inactive")adminRecorder.stop();};
+  $("sectionRecordState").textContent=(index+1)+". szekció felvétele folyamatban…";
+ }catch(e){$("sectionRecordState").textContent="Mikrofonhiba: "+e.message+". Ellenőrizd a mikrofonengedélyt és használd HTTPS-en vagy localhoston.";}
+}
+$("createSectionVoiceBtn").addEventListener("click",async()=>{
+ if(adminSectionRecordings.some(x=>!x))return;
+ const fd=new FormData();fd.append("name",$("voiceName").value.trim()||"My voice");
+ adminSectionRecordings.forEach((blob,index)=>{const ext=blob.type.includes("mp4")?"mp4":"webm";fd.append("files",new File([blob],"section-"+(index+1)+"."+ext,{type:blob.type}));});
+ const btn=$("createSectionVoiceBtn");btn.disabled=true;$("sectionRecordState").textContent="Combining the six sections and saving the voice profile...";
+ try{
+  const r=await fetch("/api/voice/sections",{method:"POST",body:fd,cache:"no-store"});const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
+  if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status));
+  await loadVoices(d.active_voice_id);await refresh();
+  $("sectionRecordState").textContent="Voice profile saved from six sections ("+d.duration+" mp).";
+  adminSectionRecordings.fill(null);
+  document.querySelectorAll("#voiceSampleText audio.sectionPreview").forEach(a=>{if(a.dataset.url)URL.revokeObjectURL(a.dataset.url);a.remove();});
+  document.querySelectorAll(".adminVoiceSectionControls").forEach((box,i)=>{const buttons=box.querySelectorAll(".sectionControlRow button");buttons[0].textContent="Felvétel indítása";buttons[0].onclick=()=>startAdminSectionRecording(i);buttons[1].disabled=true;});
+  updateAdminSectionProgress();
+ }catch(e){$("sectionRecordState").textContent="Mentési hiba: "+e.message;updateAdminSectionProgress();}
+});
+async function uploadGlobalVoiceSample(){
+ if(adminUploadBusy)return;const f=$("voiceFile").files[0];if(!f)return;
+ if(f.size<5000||f.size>25*1024*1024){$("uploadMessage").textContent="A fájl mérete legyen 5 KB és 25 MB között.";$("voiceFile").value="";return;}
+ adminUploadBusy=true;$("voiceFile").disabled=true;$("uploadMessage").textContent="Globális hangminta feltöltése és feldolgozása…";
+ try{
+  const fd=new FormData();fd.append("file",f);fd.append("name",$("voiceName").value.trim()||"Saját hang");
+  const r=await fetch("/api/voice",{method:"POST",body:fd,cache:"no-store"}),raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
+  if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status+": "+raw.slice(0,300)));if(!d.ok)throw Error("A szerver nem erősítette meg a mentést.");
+  await loadVoices(d.active_voice_id);await refresh();$("uploadMessage").textContent="Globális hangminta mentve és aktiválva: "+d.voice.name+" ("+d.duration+" mp).";
+ }catch(e){$("uploadMessage").textContent="Feltöltési hiba: "+e.message;}
+ finally{adminUploadBusy=false;$("voiceFile").disabled=false;$("voiceFile").value="";}
+}
+
+let adminCharacters=[];
+function renderStoryCharacterChecks(){
+ const box=$("storyCharacterChecks");box.replaceChildren();
+ if(!adminCharacters.length){const empty=document.createElement("span");empty.className="small";empty.textContent="Még nincs mentett karakter. Hozz létre egyet a Karakterek oldalon.";box.appendChild(empty);$("selectedCharacterCount").textContent="0 / 5 kiválasztva";return;}
+ adminCharacters.forEach(c=>{const label=document.createElement("label");label.className="aspect";const cb=document.createElement("input");cb.type="checkbox";cb.value=c.id;cb.className="story-character-check";cb.addEventListener("change",()=>{if(document.querySelectorAll(".story-character-check:checked").length>5){cb.checked=false;}updateCharacterCount();});label.append(cb,document.createTextNode(c.name));box.appendChild(label);});
+ updateCharacterCount();
+}
+function updateCharacterCount(){$("selectedCharacterCount").textContent=document.querySelectorAll(".story-character-check:checked").length+" / 5 kiválasztva";}
+let generationController=null;const generationBlocked=[];
+function startGeneration(label){generationController=new AbortController();$("generationTitle").textContent=label;$("generationStatus").textContent="Előkészítés…";$("generationOverlay").hidden=false;document.body.style.overflow="hidden";generationBlocked.length=0;for(const node of [...document.body.children])if(node.id!=="generationOverlay"){generationBlocked.push([node,node.inert]);node.inert=true;}return generationController.signal;}
+function finishGeneration(){ $("generationOverlay").hidden=true;document.body.style.overflow="";for(const [node,inert] of generationBlocked)node.inert=inert;generationBlocked.length=0;generationController=null; }
+function cancelGeneration(){if(!generationController)return;generationController.abort();finishGeneration();}
+$("generationCancel").addEventListener("click",cancelGeneration);$("generationClose").addEventListener("click",cancelGeneration);
+async function loadAdminCharacters(){try{const r=await fetch("/api/characters",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.detail||"Hiba");adminCharacters=d.characters||[];renderStoryCharacterChecks();}catch(e){$("storyCharacterChecks").textContent="Karakterek nem tölthetők be: "+e.message;}}
+$("storyBtn").addEventListener("click",async()=>{
+ const theme=$("theme").value.trim();if(!theme){$("message").textContent="Adj meg egy témát vagy kiinduló ötletet.";return;}
+ const aspects=[...document.querySelectorAll("#aspects input:checked")].map(x=>x.value);
+ $("storyBtn").disabled=true;
+ const signal=startGeneration("Meseírás");
+ try{
+  const statusResponse=await fetch("/api/status",{cache:"no-store",signal});
+  const status=statusResponse.ok?await statusResponse.json():{};
+  const expectedGemini=status.story_provider==="gemini"&&status.gemini_configured;
+  $("message").textContent=expectedGemini
+   ?"A mese készül a Google Gemini modellen ("+(status.story_model||"Gemini")+"). Ez akár egy percig is eltarthat…"
+   :"A mese készül a helyi Ollama modellen ("+(status.story_model||"helyi modell")+"). Ez akár egy percig is eltarthat…";
+  $("generationStatus").textContent=$("message").textContent;
+  const body={theme,aspects,age:$("age").value,length:$("length").value,intensity:Number($("intensity").value),language:$("language").value,characters:adminCharacters.filter(c=>[...document.querySelectorAll(".story-character-check:checked")].some(x=>x.value===c.id))};
+  const r=await fetch("/api/story",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal});
+  const d=await r.json();if(!r.ok)throw Error(d.detail||"Mesegenerálási hiba");
+  const actualProvider=d.provider==="gemini"?"Google Gemini":"helyi Ollama";
+  $("story").value=d.story;updateCount();saveDraft();checkAudioAvailability();$("message").textContent="A mese elkészült ("+d.characters.toLocaleString("hu-HU")+" karakter · "+actualProvider+" · "+d.model+"). Szerkesztheted, majd felolvashatod.";
+  $("story").scrollIntoView({behavior:"smooth",block:"center"});
+ }catch(e){if(e.name!=="AbortError")$("message").textContent=e.message;else $("message").textContent="A mesegenerálást megszakítottad.";}
+ finally{$("storyBtn").disabled=false;if(generationController?.signal===signal)finishGeneration();}
+});
+let audioCheckTimer=null,audioCheckToken=0,audioAvailable=false;
+function currentAudioPayload(){const text=$("story").value.trim();return {text,language:$("language").value,voice_id:$("voiceProfile").value||null,title:storyTitle(text,$("theme").value||"mese")};}
+function updateAudioButtons(){
+ $("generateBtn").textContent=audioAvailable?"Hang újragenerálása":"Hang létrehozása";
+ $("playBtn").textContent=audioAvailable?"Hang lejátszása":"Nincs mentett hang";
+ $("playBtn").disabled=!audioAvailable;
+}
+async function checkAudioAvailability(){
+ const payload=currentAudioPayload(),token=++audioCheckToken;audioAvailable=false;updateAudioButtons();
+ if(payload.text.length<2){$("audioState").textContent="Írj be vagy generálj egy mesét. Ehhez még nincs hang.";return;}
+ if(!payload.voice_id){$("audioState").textContent="Válassz hangprofilt a hang ellenőrzéséhez.";return;}
+ $("audioState").textContent="Meglévő hang ellenőrzése…";
+ try{const r=await fetch("/api/audio-cache/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.detail||"Hangellenőrzés sikertelen");if(token!==audioCheckToken)return;audioAvailable=!!d.cached;updateAudioButtons();$("audioState").textContent=audioAvailable?"Van ehhez a meséhez mentett hang. Lejátszható újragenerálás nélkül.":"Ehhez a szöveghez és hangprofilhoz még nincs hang. Külön létrehozható.";}
+ catch(e){if(token===audioCheckToken){audioAvailable=false;updateAudioButtons();$("audioState").textContent="Hangállapot nem ellenőrizhető: "+e.message;}}
+}
+function scheduleAudioCheck(){clearTimeout(audioCheckTimer);audioCheckTimer=setTimeout(checkAudioAvailability,350);}
+async function generateStoryAudio(){
+ const payload=currentAudioPayload();if(payload.text.length<2){$("audioState").textContent="Előbb írj be vagy generálj egy mesét.";return;}
+ const btn=$("generateBtn");btn.disabled=true;btn.textContent="Hang készül…";$("work").classList.add("active");$("workText").textContent="XTTS ellenőrzi a hangmintát és előkészíti a GPU-t…";$("message").textContent="A hanggenerálás elindult. Az első alkalommal a modell előkészítése tovább tarthat.";const signal=startGeneration("Felolvasás készítése");$("generationStatus").textContent=$("workText").textContent;
+ let seconds=0;const ticker=setInterval(()=>{seconds++;const status=seconds<15?"XTTS modell előkészítése… ("+seconds+" mp)":seconds<60?"Hanggenerálás folyamatban… ("+seconds+" mp)":"A hanggenerálás még dolgozik… ("+Math.floor(seconds/60)+" perc "+(seconds%60)+" mp).";$("workText").textContent=status;$("generationStatus").textContent=status;},1000);
+ try{const r=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal});const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status+": "+raw.slice(0,400)));if(!d.audio_url||!d.filename)throw Error("A szerver nem adott vissza hangfájlt.");
+  $("player").src=d.audio_url+"?t="+Date.now();$("output").style.display="block";$("audioDownload").href="/api/audio-download/"+encodeURIComponent(d.filename);$("audioDownload").download=safeFilename(payload.title)+".wav";$("audioDownload").hidden=false;saveStoryWithAudio(payload.text,d.filename);$("audioState").textContent="A hang elkészült és elmentődött. A lejátszáshoz használd a külön Lejátszás gombot.";$("message").textContent=d.cached?"A korábban elmentett hang hozzárendelve.":"A hang elkészült és elmentődött ("+seconds+" mp).";await checkAudioAvailability();
+ }catch(e){if(e.name==="AbortError"){$("message").textContent="A hanggenerálást megszakítottad.";$("audioState").textContent="A hanggenerálást megszakítottad.";}else{$("message").textContent="Hanggenerálási hiba: "+e.message;$("audioState").textContent="Hanggenerálási hiba: "+e.message;}}
+ finally{clearInterval(ticker);$("work").classList.remove("active");btn.disabled=false;if(generationController?.signal===signal)finishGeneration();await refresh();await checkAudioAvailability();}
+}
+async function playCurrentStoryAudio(){
+ const payload=currentAudioPayload();if(!audioAvailable){await checkAudioAvailability();if(!audioAvailable)return;}
+ try{const r=await fetch("/api/audio-cache/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.detail||"Hangellenőrzés sikertelen");if(!d.cached){audioAvailable=false;updateAudioButtons();$("audioState").textContent="A hangfájl már nem található. Hozd létre újra.";return;}
+  $("player").src=d.audio_url+"?t="+Date.now();$("output").style.display="block";$("audioDownload").href="/api/audio-download/"+encodeURIComponent(d.filename);$("audioDownload").download=safeFilename(payload.title)+".wav";$("audioDownload").hidden=false;await $("player").play();$("audioState").textContent="A mentett hang lejátszása.";
+ }catch(e){$("audioState").textContent="Lejátszási hiba: "+e.message;}
+}
+$("generateBtn").addEventListener("click",generateStoryAudio);$("playBtn").addEventListener("click",playCurrentStoryAudio);$("story").addEventListener("input",scheduleAudioCheck);$("language").addEventListener("change",scheduleAudioCheck);$("voiceProfile").addEventListener("change",scheduleAudioCheck);
+
+["age","length","intensity","language","theme"].forEach(id=>$(id).addEventListener("change",scheduleDraft)); document.querySelectorAll("#aspects input").forEach(x=>x.addEventListener("change",scheduleDraft));
+$("theme").addEventListener("input",scheduleDraft);
+$("saveStoryBtn").addEventListener("click",saveCurrentStory);
+$("exportCurrentBtn").addEventListener("click",exportCurrentStory);
+$("exportLibraryBtn").addEventListener("click",exportLibrary);
+["filterAge","filterLength","filterIntensity"].forEach(id=>$(id).addEventListener("change",renderLibrary));
+$("refreshStorageBtn").addEventListener("click",refreshStorage);$("deleteAllCacheBtn").addEventListener("click",deleteAllCache);$("deleteAllAudioBtn").addEventListener("click",deleteAllAudio);
+async function refreshMaintenance(){
+ try{
+  const r=await fetch("/api/admin/maintenance",{cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status));
+  $("maintenanceToggle").checked=!!d.enabled;
+  $("maintenanceState").textContent=d.enabled?"KARBANTARTÁS AKTÍV":"ÜZEMEL";
+  $("maintenanceInfo").textContent=d.enabled
+   ?"A vendégoldal és a vendég munkaterület karbantartási oldalt mutat; a vendég API-k 503-as választ adnak. Az adminfelület továbbra is elérhető. A megosztási kapcsoló állapotát ez nem módosítja."
+   :"A karbantartási mód ki van kapcsolva. A vendégelérésről külön a Külső megosztás kapcsoló rendelkezik.";
+ }catch(e){
+  $("maintenanceState").textContent="NEM ELLENŐRIZHETŐ";
+  $("maintenanceInfo").textContent="A karbantartási állapot nem olvasható: "+e.message;
+ }
+}
+$("maintenanceToggle").addEventListener("change",async()=>{
+ const toggle=$("maintenanceToggle"),state=$("maintenanceActionState"),enabled=toggle.checked;
+ toggle.disabled=true;state.textContent="Beállítás mentése…";
+ try{
+  const r=await fetch("/api/admin/maintenance",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled})});
+  const d=await r.json();if(!r.ok)throw Error(d.detail||("HTTP-hiba: "+r.status));
+  state.textContent=enabled?"Karbantartási mód bekapcsolva.":"A vendégoldal újra elérhető.";
+  await refreshMaintenance();
+ }catch(e){
+  toggle.checked=!enabled;state.textContent="Mentési hiba: "+e.message;
+ }finally{toggle.disabled=false;}
+});
+let lastShareEventStamp=0,shareNotice="";
+let engineDiag="API: ELLENŐRZÉS…",engineHealthy=false,tunnelDiag="ALAGÚT: ELLENŐRZÉS…",tunnelHealthy=false;
+let engineChecking=true,tunnelChecking=true,engineResetting=false,tunnelResetting=false;
+function renderTopDiag(){
+ const paint=(el,color)=>{el.style.borderColor=color==="blue"?"#3988e8":color==="yellow"?"#c58b35":color==="red"?"#d34b4b":"#299b69";el.style.color=color==="blue"?"#8fc4ff":color==="yellow"?"#f0c477":color==="red"?"#ff8585":"#75dfaa";};
+ const engine=$("status");engine.textContent=engineResetting?"MOTOR: HELYREÁLLÍTÁS…":engineDiag;
+ const engineFailed=engineDiag.includes("API: NEM ELÉRHETŐ")||engineDiag.includes("HIBA")||engineDiag.includes("HANGPROFIL: HIÁNYZIK")||(!engineHealthy&&!engineChecking);
+ paint(engine,engineResetting?"blue":engineChecking?"yellow":engineFailed?"red":"green");
+ const tunnel=$("tunnelStatus");tunnel.textContent=tunnelResetting?"ALAGÚT: ÚJRAINDÍTÁS…":tunnelDiag;
+ paint(tunnel,tunnelResetting?"blue":tunnelChecking?"yellow":tunnelHealthy?"green":"red");
+}
+function setResetButton(btn,active){
+ if(active){btn.style.background="#2563eb";btn.style.color="#ffffff";btn.style.border="1px solid #60a5fa";}
+ else{btn.style.background="";btn.style.color="";btn.style.border="";}
+}
+async function refreshSharing(){
+ // Routine tunnel polling must not flash the aggregate status yellow.
+ try{
+  const [sr,er]=await Promise.all([fetch("/api/share/settings",{cache:"no-store"}),fetch("/api/share/events",{cache:"no-store"})]);
+  const s=await sr.json(),e=await er.json();
+  const tunnelState=s.tunnel_running?"ELÉRHETŐ":(s.tunnel_configured?"NEM ELÉRHETŐ":"NINCS BEÁLLÍTVA");
+  const tunnelStateLabels={RUNNING:"FUT",STOPPED:"LEÁLLÍTVA",STARTING:"INDUL",ERROR:"HIBA",UNKNOWN:"ISMERETLEN",CONNECTED:"KAPCSOLÓDVA",DISCONNECTED:"NINCS KAPCSOLAT"};
+  const tunnelDetail=tunnelStateLabels[String(s.tunnel_state||"").toUpperCase()]||"";
+  tunnelHealthy=!!s.tunnel_running;
+  tunnelDiag="ALAGÚT: "+tunnelState+(tunnelDetail?" · "+tunnelDetail:"");
+  tunnelChecking=false;renderTopDiag();
+  $("shareToggle").checked=!!s.enabled;
+  $("shareState").textContent=s.enabled?"ENGEDÉLYEZVE":"LETILTVA";
+  if(s.enabled)shareNotice="";
+  if(s.url){$("shareUrl").href=s.url+"/guest";$("shareUrl").textContent=s.url+"/guest";}
+  else{$("shareUrl").removeAttribute("href");$("shareUrl").textContent="Alagút indulására vár…";}
+  $("shareUrlLabel").textContent=s.temporary_url?"Ideiglenes vendéglink:":"Nyilvános vendéglink:";
+  $("shareUrlHint").textContent=s.temporary_url?"A tyhuri.hu egyedi domain aktiválásáig ezt a véletlenszerű Cloudflare címet használd. A cím a Quick Tunnel újraindításakor megváltozhat.":"Az egyedi domain címe használatban van.";
+  const events=e.events||[];
+  if(!s.enabled&&events.length&&events[0].time>lastShareEventStamp){
+   lastShareEventStamp=events[0].time;
+   shareNotice="FIGYELEM: Külső hozzáférési próbálkozás érkezett "+new Date(events[0].time*1000).toLocaleTimeString("hu-HU")+" időpontban ("+events[0].ip+"). A vendég-hozzáférés tiltva maradt.";
+  }
+  $("shareInfo").textContent=shareNotice||(s.enabled?"A vendégfelület elérhető: a vendégfiókok használhatják a hangprofilokat, karaktereket, meseírást és mesekönyvtárat.":"A külső megosztás ki van kapcsolva. A nyilvános vendégoldal továbbra is megjelenik, de a belépés, a munkaterület és a vendég API-k nem használhatók. A karbantartási mód ettől független.");
+  const eventBox=$("shareEvents");eventBox.replaceChildren();
+  if(events.length){
+   const rows=events.slice(0,5),table=document.createElement("table");table.className="shareTable";
+   const thead=document.createElement("thead"),headRow=document.createElement("tr");
+   ["Időpont","IP-cím","Útvonal"].forEach(label=>{const th=document.createElement("th");th.textContent=label;headRow.appendChild(th);});
+   thead.appendChild(headRow);table.appendChild(thead);
+   const tbody=document.createElement("tbody");
+   rows.forEach(x=>{const tr=document.createElement("tr");[new Date(x.time*1000).toLocaleString("hu-HU"),x.ip||"—",x.path||"—"].forEach((value,i)=>{const td=document.createElement("td");td.textContent=value;if(i===2){const code=document.createElement("code");code.textContent=value;td.replaceChildren(code);}tr.appendChild(td);});tbody.appendChild(tr);});
+   table.appendChild(tbody);eventBox.appendChild(table);
+   const note=document.createElement("div");note.className="small";note.textContent="Az utolsó "+rows.length+" esemény látható"+(events.length>5?" · összesen "+events.length+" rögzítve":".");eventBox.appendChild(note);
+  }else{eventBox.textContent="Még nincs rögzített próbálkozás.";}
+
+ }catch(err){tunnelDiag="ALAGÚT: ELLENŐRZÉSI HIBA";tunnelHealthy=false;tunnelChecking=false;renderTopDiag();}
+}
+$("restartCloudflareBtn").addEventListener("click",async()=>{
+ const btn=$("restartCloudflareBtn"),state=$("cloudflareActionState");
+ if(btn.disabled)return;
+ btn.disabled=true;tunnelResetting=true;setResetButton(btn,true);tunnelDiag="ALAGÚT: ÚJRAINDÍTÁS…";renderTopDiag();state.textContent="Cloudflare Tunnel leállítása és újraindítása…";
+ try{
+  const r=await fetch("/api/share/tunnel/restart",{method:"POST",cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw Error(d.detail||d.error||("HTTP-hiba: "+r.status));
+  state.textContent="Az alagút újraindítási folyamata elindult · folyamatazonosítók: "+((d.process_ids||[]).join(", ")||"nincs adat");
+ }catch(e){state.textContent="Újraindítás sikertelen: "+e.message;}
+ finally{tunnelResetting=false;btn.disabled=false;setResetButton(btn,false);await refreshSharing();renderTopDiag();}
+});
+$("shareToggle").addEventListener("change",async()=>{
+ const enabled=$("shareToggle").checked;$("shareToggle").disabled=true;
+ try{const r=await fetch("/api/share/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Mentési hiba");}
+ catch(e){$("shareInfo").textContent="Beállítási hiba: "+e.message;}
+ finally{$("shareToggle").disabled=false;refreshSharing();}
+});
+restoreDraft();renderLibrary();loadAdminCharacters();loadVoices().then(checkAudioAvailability);refresh();refreshStorage();refreshSharing();refreshMaintenance();setInterval(refresh,10000);setInterval(refreshSharing,5000);
+
+// Side-page navigation keeps each feature focused and prevents a long scrolling dashboard.
+(function(){
+ const links=[...document.querySelectorAll('.mobile-nav a[href^="#page-"]')];
+ const pages=[...document.querySelectorAll('[data-page]')];
+ function showPage(name,update=true){
+   if(!pages.some(p=>p.dataset.page===name)) name='planner';
+   pages.forEach(p=>p.classList.toggle('page-hidden',p.dataset.page!==name));
+   links.forEach(a=>{const active=a.getAttribute('href')==='#page-'+name;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+   if(update && location.hash!=='#page-'+name) history.replaceState(null,'','#page-'+name);
+   window.scrollTo({top:0,behavior:'instant'});
+ }
+ links.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showPage(a.getAttribute('href').slice(6));}));
+ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#page-'))showPage(location.hash.slice(6),false);});
+ showPage(location.hash.startsWith('#page-')?location.hash.slice(6):'planner',false);
+})();
+
+</script></body></html>
