@@ -65,7 +65,7 @@ tts_lock = threading.Lock()
 audio_ownership_lock = threading.RLock()
 resource_mode = "normal"
 
-app = FastAPI(title="Storytelling Engine - XTTS")
+app = FastAPI(title="StoryTellingEngine")
 app.middleware("http")(sharing.cloudflare_gate)
 
 
