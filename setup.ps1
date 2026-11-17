@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-Write-Host "=== Storytelling Engine / XTTS-v2 setup ===" -ForegroundColor Cyan
+Write-Host "=== StoryTellingEngine setup ===" -ForegroundColor Cyan
 $py311 = $null
 try { $py311 = & py -3.11 -c "import sys; print(sys.executable)" 2>$null } catch {}
 if (-not $py311) {

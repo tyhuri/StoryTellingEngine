@@ -1,5 +1,7 @@
 # StoryTellingEngine v1.0.0 Pre-release Checklist
 
+> **Current-RC supersession notice (2026-11-17):** This file preserves historical audit and rollout records. It is not the authority for the current release candidate or story-generation implementation. For the current source of truth, use the `cleanup/rc1-structure-and-naming` base plus this release-preparation branch, `app.py:create_story`, the Gemini Flash-Lite default `gemini-3.5-flash-lite`, and `README.md` / `DEPLOYMENT.md`. Do not treat older references to `gemini-3.8-flash`, proofreader/auditor stages, the multi-stage pipeline, candidate deployment, or benchmark success as current behavior. The canonical benchmark is the single-writer implementation under `benchmarks/story_quality/`; it is local/developer tooling and requires explicit authorization for model-backed runs.
+
 **Release scope:** StoryTellingEngine at `story.tyhuri.hu` only. The separate `tyhuri.hu` landing page is out of scope.
 **Release branch:** `release/ste-v1.0-rc1`
 **Release status:** DEPLOYED TO PRODUCTION — OWNER UAT AND FINAL APPROVAL PENDING; NOT TAGGED OR PUBLISHED.

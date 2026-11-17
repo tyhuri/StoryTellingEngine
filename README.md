@@ -22,10 +22,43 @@ A local-first storytelling web application with Gemini-based story generation, X
 1. Clone this repository.
 2. Run .\setup.ps1 in PowerShell.
 3. Configure local secrets and settings in .env as required by the application.
-4. Run .\start.ps1.
+4. Run .\start.ps1 to start **Test (Local)**.
 5. Open http://localhost:8787 on the host PC, or use the host's LAN IP from another device on the same network.
 
 Do not expose the application directly to the public internet. Use the supported sharing/tunnel configuration and keep authentication enabled.
+
+## Project map and canonical entry points
+
+| Area | Canonical home or entry point |
+|---|---|
+| FastAPI application and HTTP routes | `app.py`, exported as `app:app`; both server instances use this same implementation |
+| Story generation | `app.py:create_story`; Gemini is the default writer (`gemini-3.5-flash-lite`), with Ollama available only when explicitly selected |
+| Guest accounts and authentication | `guest_accounts.py` |
+| Transactional email | `email_service.py` |
+| Sharing and Cloudflare tunnel controls | `sharing.py` and `cloudflare_tunnel.py` |
+| Application UI and bundled static assets | `static/`, served by `app.py` |
+| Automated tests and manual acceptance material | `tests/` |
+| Local story-quality developer tooling | `benchmarks/story_quality/` |
+| Tyhuri apex/www Cloudflare Pages site | `tyhuri-site/` |
+| Independent static outage fallback | `cloudflare-fallback/` |
+| Setup, startup, backup, monitoring and audit commands | Root-level PowerShell scripts (`setup.ps1`, `start.ps1`, `start-prod.ps1`, and the corresponding operator scripts) |
+
+Runtime data and credentials stay outside the source tree's tracked files. `data/` and `backups/` belong to **Test (Local)**; `data-prod/` and `backups-prod/` belong to **Production (Live)**. The `data-*`, backup, log, `.env`, and virtual-environment paths are local runtime state, not source folders to relocate or commit.
+
+Use the project-root commands below as the canonical operator entry points:
+
+| Purpose | Command | Address and data |
+|---|---|---|
+| **Test (Local)** | `.\start.ps1` | LAN listener on port 8787; uses `data/` |
+| **Production (Live)** | `.\start-prod.ps1` | Loopback-only listener on port 8788; uses `data-prod/` |
+| Unit tests | `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` | Run from the repository root |
+| Test dependencies | `.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt` | Optional, when preparing an environment to run the test suite |
+| CLI story-quality benchmark | `.\.venv\Scripts\python.exe benchmarks\story_quality\run.py --scenario ID --repeat 1` | Model-backed; run only after explicit authorization |
+| Local benchmark viewer | `.\.venv\Scripts\python.exe benchmarks\story_quality\ui_server.py` | Loopback-only at `http://127.0.0.1:8791` |
+
+Branch roles are `main` for stable releases, `develop` for future development, and `release/prep-v1.0` for v1.0 release preparation. A work or review branch does not change those roles.
+
+The benchmark runner and viewer are developer tools, not guest-facing app routes. They write raw story outputs and reports locally; a configured external model provider can send prompt/story content to its API and may incur charges. Do not start a model-backed benchmark without explicit authorization. Existing benchmark artifacts have not been independently validated as release evidence.
 
 ## Runtime data and secrets
 The following are intentionally excluded from Git:
@@ -81,7 +114,7 @@ in `.env` alone does not verify or activate it.
 
 ## Local and public URLs (HTTP / HTTPS)
 
-StoryTellingEngine listens on port 8787 using plain HTTP:
+**Test (Local)** listens on port 8787 using plain HTTP:
 - Host PC: `http://localhost:8787`
 - Trusted LAN devices: `http://192.168.1.89:8787` (use the PC's current LAN IP)
 
@@ -119,9 +152,9 @@ For a read-only audit of StoryTellingEngine, the Rocky dashboard, the Rocky phon
 
 The audit does not start, stop, restart, or reconfigure any service, port, tunnel, or DNS record. The Rocky dashboard uses port 8766; the Rocky phone companion uses HTTPS on port 8770; StoryTellingEngine uses port 8787.
 
-Development listens on LAN port 8787; isolated production listens on loopback
-port 8788 using `start-prod.ps1` and `data-prod/`. The named Cloudflare Tunnel
-routes only `story.tyhuri.hu` to production port 8788. The Tyhuri apex/www landing
+**Test (Local)** listens on LAN port 8787 with `data/`; **Production (Live)**
+listens on loopback port 8788 using `start-prod.ps1` and `data-prod/`. The named Cloudflare Tunnel
+routes only `story.tyhuri.hu` to **Production (Live)** on port 8788. The Tyhuri apex/www landing
 hosts are served independently by Cloudflare Pages from `tyhuri-site/` and do not
 route through this application. Do not publish either application port directly
 to the Internet.

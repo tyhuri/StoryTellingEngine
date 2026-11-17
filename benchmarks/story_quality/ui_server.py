@@ -1,4 +1,4 @@
-"""Loopback-only runner and viewer for local STE benchmark artifacts."""
+"""Loopback-only runner and viewer for local StoryTellingEngine benchmark artifacts."""
 from __future__ import annotations
 
 import argparse
@@ -93,7 +93,7 @@ def consume_process(process: subprocess.Popen) -> None:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "STE-Benchmark-UI/1.1"
+    server_version = "StoryTellingEngine-Benchmark-UI/1.1"
 
     def respond(self, status: int, body: bytes, content_type: str) -> None:
         self.send_response(status)
@@ -227,7 +227,7 @@ def main() -> None:
     args = parser.parse_args()
     RESULTS.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"STE benchmark UI: http://127.0.0.1:{args.port}/")
+    print(f"StoryTellingEngine benchmark UI: http://127.0.0.1:{args.port}/")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
