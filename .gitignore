@@ -60,3 +60,6 @@ backups/
 
 # Local production data backups (separate from development backups)
 backups-prod/
+
+# Local story-quality benchmark runs can contain raw generated stories
+/benchmarks/story_quality/results/

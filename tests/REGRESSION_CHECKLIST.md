@@ -163,7 +163,7 @@ Status values: `untested`, `pass`, `fail`, `needs retest`.
 ## Navigation consistency — 2026-11-15
 | Area | Test | Expected behavior | Status |
 |---|---|---|---|
-| Guest character navigation | Open /guest/characters at desktop and mobile; compare with /guest/app. | Same Storytime header, active navigation styling, fixed left desktop nav, sticky horizontal mobile nav, content column and service notice treatment. | pass |
+| Guest character navigation | Open /guest/characters at desktop and mobile; compare with /guest/app. | Same StoryTellingEngine header, active navigation styling, fixed left desktop nav, sticky horizontal mobile nav, content column and service notice treatment. | pass |
 | Admin standalone navigation | Open /characters and /admin/users at desktop and mobile; compare with /app. | Same left-side desktop navigation and sticky horizontal mobile navigation; consistent destinations and active state. | pass |
 | Development route smoke test | Request guest workspace routes and local admin pages. | All expected routes return HTTP 200 and the correct page shell. | pass |
 | Production guest/admin access | Request guest routes and protected admin routes without an admin session. | Guest routes return HTTP 200; admin routes remain protected; /app directs unauthenticated users to admin login. | pass |
