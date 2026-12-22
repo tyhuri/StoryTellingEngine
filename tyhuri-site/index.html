@@ -18,7 +18,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;ba
 h1{font-size:clamp(43px,7vw,76px);line-height:.99;letter-spacing:-.065em;margin:17px 0 22px;font-weight:780}h1 span{color:#a7c6ed}
 .lead{font-size:clamp(17px,2.2vw,20px);line-height:1.65;color:#a9bad0;max-width:650px;margin:0}
 .sectionhead{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:0 0 17px}.sectionhead h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin:0;color:#b8c9df}.sectionhead span{font-size:11px;color:#71859f;letter-spacing:.08em}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .card{position:relative;overflow:hidden;min-height:300px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(23,36,55,.96),rgba(13,21,34,.96));padding:25px;display:flex;flex-direction:column;box-shadow:0 18px 55px #0003;transition:transform .2s,border-color .2s,box-shadow .2s}
 .card:hover{transform:translateY(-3px);border-color:#52718c;box-shadow:0 22px 65px #0005}.card:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-90px;top:-110px;background:var(--glow);filter:blur(75px);opacity:.15;pointer-events:none}
 .cardtop{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}.label{font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted);font-weight:750}.index{font:11px ui-monospace,monospace;color:#71849d}
@@ -28,6 +28,7 @@ h1{font-size:clamp(43px,7vw,76px);line-height:.99;letter-spacing:-.065em;margin:
 .action{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;position:relative;z-index:1}.button{display:inline-flex;align-items:center;gap:10px;padding:11px 15px;border-radius:10px;border:1px solid #42627b;background:#1a3448;color:#e7f8ff;text-decoration:none;font-weight:750;font-size:13px;transition:background .2s,border-color .2s}.button:hover{background:#244a60;border-color:#76e4e0}.button svg{width:15px;height:15px}.hint{font-size:10px;color:#6f849e;letter-spacing:.08em;text-transform:uppercase}
 .coming{opacity:.77}.coming .button{background:#171f2d;border-color:#344156;color:#a7b6c9}
 .footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:65px;padding-top:19px;border-top:1px solid #26364b;color:#71859f;font-size:11px;letter-spacing:.06em}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.shell{padding:18px 16px 28px}.hero{padding:65px 0 40px}.grid{grid-template-columns:1fr}.card{min-height:285px;padding:21px}.footer{margin-top:43px}.status{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -37,7 +38,7 @@ h1{font-size:clamp(43px,7vw,76px);line-height:.99;letter-spacing:-.065em;margin:
 <header class="topbar"><div class="brand"><span class="brandmark">T</span> TYHURI / SYSTEMS</div><div class="status"><i class="dot"></i> Independent workspace</div></header>
 <main>
 <section class="hero"><div class="eyebrow">Personal lab · Digital projects</div><h1>Curiosity, <span>engineered.</span></h1><p class="lead">A growing collection of experiments, tools and independent projects — built to explore what technology can do when it is made practical.</p></section>
-<section aria-labelledby="projects-title"><div class="sectionhead"><h2 id="projects-title">Project directory</h2><span>SELECT A SYSTEM&nbsp; / &nbsp;01—02</span></div>
+<section aria-labelledby="projects-title"><div class="sectionhead"><h2 id="projects-title">Project directory</h2><span>SELECT A SYSTEM&nbsp; / &nbsp;01—03</span></div>
 <div class="grid">
 <article class="card" style="--glow:#55d9d2">
 <div class="cardtop"><span class="label">Interactive storytelling</span><span class="index">SYS.01</span></div>
@@ -50,6 +51,12 @@ h1{font-size:clamp(43px,7vw,76px);line-height:.99;letter-spacing:-.065em;margin:
 <div class="visual" aria-hidden="true"><svg viewBox="0 0 360 112" fill="none"><path d="M28 56H332" stroke="#4c426d" stroke-dasharray="3 7"/><rect x="126" y="13" width="108" height="86" rx="27" fill="#201d37" stroke="#8f83c8"/><path d="M148 52Q180 26 212 52Q180 78 148 52Z" fill="#15162a" stroke="#b6a0ff" stroke-width="1.5"/><ellipse cx="180" cy="52" rx="12" ry="17" fill="#b6a0ff"/><circle cx="180" cy="52" r="5" fill="#15162a"/><path d="M145 84Q180 96 215 84" stroke="#8f83c8" stroke-linecap="round"/><circle cx="112" cy="56" r="3" fill="#b6a0ff"/><circle cx="248" cy="56" r="3" fill="#b6a0ff"/><path d="M180 2V12M180 100V110" stroke="#b6a0ff" stroke-linecap="round"/></svg></div>
 <h3>Rocky</h3><p>A voice-driven desktop companion exploring personality, memory, conversation and useful local tools. The public playground is planned as a separate experience.</p>
 <div class="action"><span class="button" aria-disabled="true">Public playground — planned</span><span class="hint">In development</span></div>
+</article>
+<article class="card" style="--glow:#e8b86d">
+<div class="cardtop"><span class="label">AI engineering handbook</span><span class="index">SYS.03</span></div>
+<div class="visual" aria-hidden="true"><svg viewBox="0 0 360 112" fill="none"><path d="M28 56H332" stroke="#6b5737" stroke-dasharray="3 7"/><rect x="139" y="12" width="82" height="88" rx="12" fill="#2b261d" stroke="#d9aa62" stroke-width="1.5"/><path d="M157 34H203M157 47H203M157 60H193M157 73H198" stroke="#f0c77f" stroke-width="3" stroke-linecap="round"/><circle cx="112" cy="56" r="13" fill="#33291b" stroke="#e8b86d"/><circle cx="248" cy="56" r="13" fill="#33291b" stroke="#e8b86d"/><path d="M125 56H139M221 56H235" stroke="#e8b86d" stroke-width="1.5"/><path d="M112 38V28M248 84V94" stroke="#e8b86d" stroke-linecap="round"/></svg></div>
+<h3>AI Field Guide</h3><p>A practical engineering handbook covering AI tools, agents, integrations, local models, security, evaluation and applied workflows.</p>
+<div class="action"><a class="button" href="/guide/">Explore AI Field Guide <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a><span class="hint">30 chapters · EN</span></div>
 </article>
 </div>
 </section>
